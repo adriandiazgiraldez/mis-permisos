@@ -754,13 +754,16 @@
 
     function getActiveConfigForYear(year) {
       const y = Number(year) || state.selectedYear;
+      let list;
       if (state.configByYear[y] && state.configByYear[y].length > 0) {
-        return JSON.parse(JSON.stringify(state.configByYear[y]));
+        list = JSON.parse(JSON.stringify(state.configByYear[y]));
+      } else {
+        list = JSON.parse(JSON.stringify(state.baseDefaults));
       }
-      const list = JSON.parse(JSON.stringify(state.baseDefaults));
       const cursoItem = list.find(c => c.tipo.toLowerCase().includes('curso'));
-      if (cursoItem) {
-        cursoItem.cupo = getCursosCarryOver(y);
+      if (cursoItem && (!state.configByYear[y] || Number(cursoItem.cupo) === 20)) {
+        const carry = getCursosCarryOver(y);
+        if (carry !== 20) cursoItem.cupo = carry;
       }
       return list;
     }
