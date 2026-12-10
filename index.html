@@ -214,17 +214,6 @@
           <p class="text-xs font-medium text-slate-500">Pendientes Webtime</p>
           <p id="kpi-webtime" class="text-2xl font-bold text-bsmh-600 mt-1">0</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-blue-200/80 shadow-sm col-span-2 lg:col-span-4 bg-gradient-to-r from-blue-50/50 to-white flex items-center justify-between">
-          <div>
-            <p class="text-xs font-semibold text-blue-900 uppercase tracking-wide">Horas Cursos de Formación</p>
-            <p class="text-xs text-slate-500">Compensación acumulada en horas</p>
-          </div>
-          <div class="flex items-center gap-4 text-sm font-semibold">
-            <span class="text-slate-600">Total: <strong id="kpi-cursos-total" class="text-blue-600">0h</strong></span>
-            <span class="text-slate-600">Consumidas: <strong id="kpi-cursos-consumidas" class="text-amber-600">0h</strong></span>
-            <span class="text-slate-600">Disponibles: <strong id="kpi-cursos-disp" class="text-emerald-600">0h</strong></span>
-          </div>
-        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -251,6 +240,35 @@
           <h3 class="font-semibold text-slate-800 mb-4">Permisos Disponibles (Días)</h3>
           <div class="relative flex-1 min-h-[280px]">
             <canvas id="permisosChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILA INFERIOR: DESGLOSE Y GRÁFICO HORIZONTAL DE HORAS (CURSOS DE FORMACIÓN) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-blue-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-blue-100 bg-blue-50/30">
+            <h3 class="font-semibold text-blue-900">Desglose Cursos de Formación (Horas)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
+                  <th class="px-3 py-3 text-center font-semibold">Total</th>
+                  <th class="px-3 py-3 text-center font-semibold">Usadas</th>
+                  <th class="px-4 py-3 text-center font-semibold">Disp.</th>
+                </tr>
+              </thead>
+              <tbody id="summary-hours-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-blue-200/80 shadow-sm p-5 flex flex-col">
+          <h3 class="font-semibold text-blue-900 mb-4">Cursos de Formación (Horas)</h3>
+          <div class="relative flex-1 min-h-[160px]">
+            <canvas id="horasChart"></canvas>
           </div>
         </div>
       </div>
@@ -312,7 +330,7 @@
               <label id="lbl-solicitados" class="block text-xs font-semibold text-slate-600 mb-1.5">Días Solicitados *</label>
               <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
                 <button type="button" onclick="stepNumber('form-dias', -1, 0.5)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
-                <input type="number" id="form-dias" step="0.5" min="0.5" value="1" required oninput="updateFormAvailability()"
+                <input type="number" id="form-dias" step="any" min="0.01" value="1" required oninput="updateFormAvailability()"
                   class="w-full text-center py-2 text-sm font-semibold focus:outline-none" />
                 <button type="button" onclick="stepNumber('form-dias', 1, 0.5)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
               </div>
@@ -554,7 +572,8 @@
       configSelectedYear: new Date().getFullYear(),
       historyYearFilter: new Date().getFullYear(),
       historySortOrder: 'desc',
-      chartInstance: null
+      chartInstance: null,
+      horasChartInstance: null
     };
 
     const isInsideGAS = typeof google !== 'undefined' && google.script && google.script.run;
@@ -785,7 +804,7 @@
           <div class="festivos-container mt-2 space-y-1.5 ${isFestivo ? '' : 'hidden'}"></div>
         </td>
         <td class="px-4 py-2.5 text-center align-top">
-          <input type="number" step="1" min="0" value="${Math.round(cupo)}" required
+          <input type="number" step="any" min="0" value="${Number(cupo) || 0}" required
             oninput="handleConfigCupoChange(this)"
             class="cfg-cupo w-24 text-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
         </td>
@@ -879,7 +898,7 @@
 
       for (let r of rows) {
         const tipo = r.querySelector('.cfg-tipo').value.trim();
-        const cupo = Math.round(Number(r.querySelector('.cfg-cupo').value) || 0);
+        const cupo = Number(r.querySelector('.cfg-cupo').value) || 0;
         const unidad = r.querySelector('.cfg-unidad').value;
         if (!tipo) {
           showToast('El nombre del permiso no puede estar vacío.', 'error');
@@ -983,44 +1002,65 @@
 
       const tbody = document.getElementById('summary-table-body');
       tbody.innerHTML = '';
+      const tbodyHours = document.getElementById('summary-hours-table-body');
+      if (tbodyHours) tbodyHours.innerHTML = '';
 
       const chartLabels = [];
       const chartDisponibles = [];
       const chartConsumidos = [];
 
+      const hoursLabels = [];
+      const hoursDisponibles = [];
+      const hoursConsumidos = [];
+
       Object.keys(stats).forEach(tipo => {
         const s = stats[tipo];
         const isHoras = s.unidad === 'horas';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
 
         if (isHoras) {
           cursosTotal += s.total;
           cursosConsumidas += s.consumidos;
           cursosDisp += s.disponibles;
+
+          hoursLabels.push(tipo.length > 18 ? tipo.slice(0, 17) + '…' : tipo);
+          hoursDisponibles.push(s.disponibles);
+          hoursConsumidos.push(s.consumidos);
+
+          tr.innerHTML = `
+            <td class="px-4 py-3 font-medium text-slate-800 flex items-center">${escapeHtml(tipo)} <span class="text-[10px] uppercase font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded ml-1.5">Horas</span></td>
+            <td class="px-3 py-3 text-center text-blue-600 font-semibold">${s.total}h</td>
+            <td class="px-3 py-3 text-center text-amber-600 font-semibold">${s.consumidos}h</td>
+            <td class="px-4 py-3 text-center">
+              <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${s.disponibles > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                ${s.disponibles}h
+              </span>
+            </td>
+          `;
+          if (tbodyHours) tbodyHours.appendChild(tr);
         } else {
           sumTotalDias += s.total;
           sumConsumidosDias += s.consumidos;
           sumDisponiblesDias += s.disponibles;
+
+          chartLabels.push(tipo.length > 15 ? tipo.slice(0, 14) + '…' : tipo);
+          chartDisponibles.push(s.disponibles);
+          chartConsumidos.push(s.consumidos);
+
+          tr.innerHTML = `
+            <td class="px-4 py-3 font-medium text-slate-800 flex items-center">${escapeHtml(tipo)}</td>
+            <td class="px-3 py-3 text-center text-blue-600 font-semibold">${s.total}</td>
+            <td class="px-3 py-3 text-center text-amber-600 font-semibold">${s.consumidos}</td>
+            <td class="px-4 py-3 text-center">
+              <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${s.disponibles > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                ${s.disponibles}
+              </span>
+            </td>
+          `;
+          tbody.appendChild(tr);
         }
-
-        chartLabels.push((tipo.length > 15 ? tipo.slice(0, 14) + '…' : tipo) + (isHoras ? ' (h)' : ''));
-        chartDisponibles.push(s.disponibles);
-        chartConsumidos.push(s.consumidos);
-
-        const badgeUnidad = isHoras ? '<span class="text-[10px] uppercase font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded ml-1.5">Horas</span>' : '';
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50/80 transition';
-        tr.innerHTML = `
-          <td class="px-4 py-3 font-medium text-slate-800 flex items-center">${escapeHtml(tipo)} ${badgeUnidad}</td>
-          <td class="px-3 py-3 text-center text-blue-600 font-semibold">${s.total}${isHoras ? 'h' : ''}</td>
-          <td class="px-3 py-3 text-center text-amber-600 font-semibold">${s.consumidos}${isHoras ? 'h' : ''}</td>
-          <td class="px-4 py-3 text-center">
-            <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${s.disponibles > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
-              ${s.disponibles}${isHoras ? 'h' : ''}
-            </span>
-          </td>
-        `;
-        tbody.appendChild(tr);
       });
 
       document.getElementById('kpi-total').textContent = sumTotalDias + ' días';
@@ -1029,13 +1069,14 @@
       document.getElementById('kpi-webtime').textContent = webtimePending;
 
       const kpiTotalH = document.getElementById('kpi-cursos-total');
-      if (kpiTotalH) kpiTotalH.textContent = `${cursosTotal}h`;
+      if (kpiTotalH) kpiTotalH.textContent = `${Number(cursosTotal.toFixed(2))}h`;
       const kpiConsH = document.getElementById('kpi-cursos-consumidas');
-      if (kpiConsH) kpiConsH.textContent = `${cursosConsumidas}h`;
+      if (kpiConsH) kpiConsH.textContent = `${Number(cursosConsumidas.toFixed(2))}h`;
       const kpiDispH = document.getElementById('kpi-cursos-disp');
-      if (kpiDispH) kpiDispH.textContent = `${cursosDisp}h`;
+      if (kpiDispH) kpiDispH.textContent = `${Number(cursosDisp.toFixed(2))}h`;
 
       renderChart(chartLabels, chartDisponibles, chartConsumidos);
+      renderHoursChart(hoursLabels, hoursDisponibles, hoursConsumidos);
     }
 
     function renderChart(labels, disponibles, consumidos) {
@@ -1058,6 +1099,34 @@
           scales: {
             y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
             x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function renderHoursChart(labels, disponibles, consumidos) {
+      const canvas = document.getElementById('horasChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (state.horasChartInstance) state.horasChartInstance.destroy();
+
+      state.horasChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'Disponibles (h)', data: disponibles, backgroundColor: '#2563eb', borderRadius: 6 },
+            { label: 'Consumidas (h)', data: consumidos, backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
           }
         }
       });
@@ -1434,15 +1503,25 @@
       const badgeMap = {};
       sortedAsc.forEach(r => {
         const key = `${r.anio}||${r.tipo}`;
-        runningTotals[key] = (runningTotals[key] || 0) + (Number(r.dias) || 0);
+        const dias = Number(r.dias) || 0;
+        const prevVal = runningTotals[key] || 0;
+        const val = prevVal + dias;
+        runningTotals[key] = val;
+
         const cfg = getActiveConfigForYear(r.anio).find(c => c.tipo === r.tipo);
         const cupo = cfg ? cfg.cupo : 0;
         const isHoras = (cfg && cfg.unidad === 'horas') || r.tipo.toLowerCase().includes('curso');
-        const val = runningTotals[key];
         if (cupo > 0) {
-          badgeMap[r.id] = isHoras ? `${val}h/${cupo}h` : `${val}/${cupo}`;
+          if (isHoras) {
+            const prevRem = Number((cupo - prevVal).toFixed(2));
+            const newRem = Number((cupo - val).toFixed(2));
+            const spent = Number(dias.toFixed(2));
+            badgeMap[r.id] = `${prevRem}/${spent}=${newRem}h`;
+          } else {
+            badgeMap[r.id] = `${val}/${cupo}`;
+          }
         } else {
-          badgeMap[r.id] = isHoras ? `${val}h` : `${val}`;
+          badgeMap[r.id] = isHoras ? `${Number(val.toFixed(2))}h` : `${val}`;
         }
       });
 
@@ -1486,17 +1565,30 @@
         return;
       }
 
+      const getTipoColor = (tipo) => {
+        const t = String(tipo || '').toLowerCase();
+        if (t.includes('asuntos')) return 'bg-purple-50 text-purple-700 border border-purple-200';
+        if (t.includes('vacaciones')) return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        if (t.includes('conciliación') || t.includes('conciliacion')) return 'bg-amber-50 text-amber-700 border border-amber-200';
+        if (t.includes('actos')) return 'bg-rose-50 text-rose-700 border border-rose-200';
+        if (t.includes('festivo')) return 'bg-teal-50 text-teal-700 border border-teal-200';
+        if (t.includes('curso')) return 'bg-blue-50 text-blue-700 border border-blue-200';
+        if (t.includes('desquite')) return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+        return 'bg-slate-100 text-slate-700 border border-slate-200';
+      };
+
       tbody.innerHTML = filtered.map(r => {
         const isHoras = r.tipo.toLowerCase().includes('curso');
         const counterBadge = badgeMap[r.id] || '';
+        const tipoColorClass = getTipoColor(r.tipo);
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
             <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
             <td class="px-4 py-3">
-              <div class="inline-flex items-center gap-1.5">
-                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isHoras ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(r.tipo)}</span>
-                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100">${counterBadge}</span>
+              <div class="flex items-center justify-between gap-3 w-full">
+                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${tipoColorClass}">${escapeHtml(r.tipo)}</span>
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100 whitespace-nowrap">${counterBadge}</span>
               </div>
             </td>
             <td class="px-3 py-3 text-center font-semibold text-slate-800">${r.dias}${isHoras ? 'h' : ''}</td>
