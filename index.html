@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi BSMH - Gestión de Permisos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            bsmh: {
+              50: '#fef2f2',
+              100: '#fee2e2',
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { background-color: #f8fafc; color: #0f172a; }
+    .tab-active { background-color: #fef2f2; color: #dc2626; font-weight: 600; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- SIDEBAR ESCRITORIO / HEADER MÓVIL -->
+  <aside class="bg-white border-b md:border-b-0 md:border-r border-slate-200 md:w-64 md:min-h-screen flex-shrink-0 sticky top-0 z-30">
+    <div class="bg-bsmh-600 text-white px-5 py-4 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center font-bold text-lg tracking-tight">
+          B
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">Mi BSMH</h1>
+          <p class="text-[11px] text-red-100">Control de Permisos</p>
+        </div>
+      </div>
+      <button onclick="loadData(true)" title="Sincronizar con Google Sheets"
+        class="p-2 rounded-lg hover:bg-white/15 transition active:scale-95">
+        <svg id="sync-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </button>
+    </div>
+
+    <nav class="p-2 md:p-3 flex md:flex-col gap-1 overflow-x-auto no-scrollbar">
+      <button onclick="switchView('dashboard')" id="nav-dashboard"
+        class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        Resumen y Gráfico
+      </button>
+
+      <button onclick="switchView('registrar')" id="nav-registrar"
+        class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+        <svg class="w-4 h-4 shrink-0 text-bsmh-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Registrar Permiso
+      </button>
+
+      <button onclick="switchView('historial')" id="nav-historial"
+        class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        Permisos Anuales
+      </button>
+    </nav>
+
+    <div class="hidden md:block p-4 mt-4 border-t border-slate-100">
+      <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">Año de consulta</label>
+      <select id="global-year-select" onchange="onGlobalYearChange(this.value)"
+        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-bsmh-500">
+      </select>
+    </div>
+  </aside>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto pb-20">
+
+    <!-- LOADER -->
+    <div id="loading-overlay" class="flex flex-col items-center justify-center py-24 text-slate-500">
+      <div class="w-10 h-10 border-4 border-bsmh-200 border-t-bsmh-600 rounded-full animate-spin mb-3"></div>
+      <p class="text-sm font-medium">Conectando con "Mis Permisos"...</p>
+    </div>
+
+    <!-- VISTA 1: RESUMEN Y GRÁFICO -->
+    <section id="view-dashboard" class="hidden space-y-6 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-slate-900">Permisos Actuales <span id="dash-year-badge" class="text-bsmh-600"></span></h2>
+          <p class="text-sm text-slate-500">Control de días totales, consumidos y disponibles</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="mobile-year-select" onchange="onGlobalYearChange(this.value)"
+            class="md:hidden bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold">
+          </select>
+          <button onclick="openNewPermiso()"
+            class="bg-bsmh-600 hover:bg-bsmh-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Nuevo Permiso
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Total Asignados</p>
+          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Consumidos</p>
+          <p id="kpi-consumidos" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Disponibles</p>
+          <p id="kpi-disponibles" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Pendientes Webtime</p>
+          <p id="kpi-webtime" class="text-2xl font-bold text-bsmh-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100">
+            <h3 class="font-semibold text-slate-800">Desglose por Tipo de Permiso</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
+                  <th class="px-3 py-3 text-center font-semibold">Total</th>
+                  <th class="px-3 py-3 text-center font-semibold">Usados</th>
+                  <th class="px-4 py-3 text-center font-semibold">Disp.</th>
+                </tr>
+              </thead>
+              <tbody id="summary-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+          <h3 class="font-semibold text-slate-800 mb-4">Permisos Disponibles (Días)</h3>
+          <div class="relative flex-1 min-h-[280px]">
+            <canvas id="permisosChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: REGISTRAR / EDITAR PERMISO -->
+    <section id="view-registrar" class="hidden max-w-2xl mx-auto animate-fade">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 id="form-title" class="text-lg font-bold text-slate-900">Registrar Permiso</h2>
+            <p class="text-xs text-slate-500">Se sincronizará directamente en la hoja "MIS PERMISOS"</p>
+          </div>
+          <button onclick="cancelEdit()" class="text-sm text-slate-500 hover:text-slate-800 font-medium px-3 py-1.5 rounded-lg hover:bg-slate-200/60">
+            Cancelar
+          </button>
+        </div>
+
+        <form id="permiso-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-5">
+          <input type="hidden" id="form-id" value="" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Año *</label>
+              <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
+                <button type="button" onclick="stepNumber('form-anio', -1)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
+                <input type="number" id="form-anio" required class="w-full text-center py-2 text-sm font-semibold focus:outline-none" onchange="updateFormAvailability()" />
+                <button type="button" onclick="stepNumber('form-anio', 1)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fecha del permiso *</label>
+              <input type="date" id="form-fecha" required onchange="onDateChange()"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Día</label>
+              <input type="text" id="form-dia" readonly
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-600 font-medium" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2">Tipo de Permiso *</label>
+            <input type="hidden" id="form-tipo" required />
+            <div id="tipo-pills-container" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Días / Horas Solicitados *</label>
+              <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
+                <button type="button" onclick="stepNumber('form-dias', -1, 0.5)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
+                <input type="number" id="form-dias" step="0.5" min="0.5" value="1" required oninput="updateFormAvailability()"
+                  class="w-full text-center py-2 text-sm font-semibold focus:outline-none" />
+                <button type="button" onclick="stepNumber('form-dias', 1, 0.5)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
+              </div>
+              <p id="dias-warning" class="hidden text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                ⚠️ Superas los días disponibles
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1.5">Días Consumidos</label>
+              <input type="text" id="form-consumidos" readonly value="0"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 font-semibold text-center" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1.5">Días Disponibles</label>
+              <input type="text" id="form-disponibles" readonly value="0"
+                class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-sm text-emerald-700 font-bold text-center" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Grabado Webtime</label>
+              <input type="hidden" id="form-webtime" value="NO" />
+              <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button type="button" id="btn-webtime-no" onclick="setWebtime('NO')"
+                  class="py-2 rounded-lg text-sm font-bold transition">NO</button>
+                <button type="button" id="btn-webtime-si" onclick="setWebtime('SI')"
+                  class="py-2 rounded-lg text-sm font-bold transition">SI</button>
+              </div>
+            </div>
+
+            <div id="webtime-date-wrapper" class="opacity-50 pointer-events-none transition">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fecha grabación Webtime</label>
+              <input type="date" id="form-fecha-webtime"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Notas</label>
+            <textarea id="form-notas" rows="2" placeholder="Ej: 1/6, Festivo trabajado, Jornada ordinaria..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500"></textarea>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-3">
+            <button type="submit" id="btn-submit"
+              class="w-full sm:w-auto bg-bsmh-600 hover:bg-bsmh-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
+              <span>Guardar Permiso</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- VISTA 3: HISTORIAL / PERMISOS ANUALES (CON BUSCADOR Y BOTÓN "X") -->
+    <section id="view-historial" class="hidden space-y-4 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-slate-900">Permisos Anuales</h2>
+          <p class="text-sm text-slate-500">Histórico completo sincronizado con Google Sheets</p>
+        </div>
+        <button onclick="openNewPermiso()"
+          class="bg-bsmh-600 hover:bg-bsmh-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Añadir Permiso
+        </button>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row gap-3">
+          <!-- BUSCADOR CON "X" PARA LIMPIAR -->
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text" id="search-input" oninput="handleSearchInput()"
+              placeholder="Buscar por tipo, notas, día, fecha o año..."
+              class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-bsmh-500 transition" />
+            <button type="button" id="clear-search-btn" onclick="clearSearch()" title="Limpiar búsqueda"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <select id="filter-tipo" onchange="renderHistory()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-bsmh-500">
+            <option value="ALL">Todos los tipos</option>
+          </select>
+
+          <select id="filter-webtime" onchange="renderHistory()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-bsmh-500">
+            <option value="ALL">Webtime: Todos</option>
+            <option value="SI">Webtime: SI</option>
+            <option value="NO">Webtime: NO (Pendiente)</option>
+          </select>
+        </div>
+
+        <div id="year-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+        <span id="results-count">Mostrando 0 registros</span>
+      </div>
+
+      <div class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Fecha</th>
+                <th class="px-4 py-3 font-semibold">Día</th>
+                <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
+                <th class="px-3 py-3 text-center font-semibold">Días</th>
+                <th class="px-3 py-3 text-center font-semibold">Año</th>
+                <th class="px-4 py-3 font-semibold">Notas</th>
+                <th class="px-3 py-3 text-center font-semibold">Webtime</th>
+                <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="history-mobile-cards" class="md:hidden space-y-3"></div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+    <div id="toast-inner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2"></div>
+  </div>
+
+  <script>
+    // ==========================================
+    // URL DE IMPLEMENTACIÓN DE APPS SCRIPT
+    // ==========================================
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydgGt73kW93eOZYYFWbyI0r-8mPNDhOffRRNFkezie0V1s_LcjmW_nYirbLglyTyKAHw/exec';
+
+    const PERMISO_TYPES = [
+      'Asuntos Propios',
+      'Actos Voluntarios',
+      'Conciliación Familiar',
+      'Vacaciones Individuales',
+      'Vacaciones Colectivas',
+      'Festivos | Otros',
+      'Cursos de formación',
+      'Desquites'
+    ];
+
+    let state = {
+      records: [],
+      quotas: {},
+      selectedYear: new Date().getFullYear(),
+      historyYearFilter: 'ALL',
+      chartInstance: null
+    };
+
+    const isInsideGAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+    // ==========================================
+    // CAPA DE COMUNICACIÓN (GAS o FETCH EXTERNO)
+    // ==========================================
+    async function fetchApiPost(bodyObj) {
+      const response = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      const json = await response.json();
+      if (json.success === false) throw new Error(json.error || 'Error en el servidor');
+      return json;
+    }
+
+    async function fetchApiGet() {
+      const response = await fetch(`${SCRIPT_URL}?action=getData`, {
+        method: 'GET',
+        redirect: 'follow'
+      });
+      const json = await response.json();
+      if (!json.success) throw new Error(json.error || 'Error al obtener datos');
+      return json.data;
+    }
+
+    // ==========================================
+    // INICIALIZACIÓN Y CARGA
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initFormPills();
+      initFilterSelects();
+      loadData();
+    });
+
+    function loadData(showToastSync = false) {
+      const syncIcon = document.getElementById('sync-icon');
+      syncIcon.classList.add('animate-spin');
+
+      if (isInsideGAS) {
+        google.script.run
+          .withSuccessHandler((res) => {
+            syncIcon.classList.remove('animate-spin');
+            onDataLoaded(res, showToastSync);
+          })
+          .withFailureHandler((err) => {
+            syncIcon.classList.remove('animate-spin');
+            showToast('Error al cargar: ' + err.message, 'error');
+            document.getElementById('loading-overlay').classList.add('hidden');
+          })
+          .getInitialData();
+      } else {
+        fetchApiGet()
+          .then((res) => {
+            syncIcon.classList.remove('animate-spin');
+            onDataLoaded(res, showToastSync);
+          })
+          .catch((err) => {
+            syncIcon.classList.remove('animate-spin');
+            showToast('Error de conexión: ' + err.message, 'error');
+            document.getElementById('loading-overlay').classList.add('hidden');
+          });
+      }
+    }
+
+    function onDataLoaded(data, showToastSync) {
+      state.records = data.records || [];
+      state.quotas = data.quotas || {};
+
+      const yearsSet = new Set([new Date().getFullYear(), data.currentYear]);
+      state.records.forEach(r => { if (r.anio) yearsSet.add(r.anio); });
+      const years = Array.from(yearsSet).sort((a, b) => b - a);
+
+      if (!years.includes(state.selectedYear)) {
+        state.selectedYear = years[0];
+      }
+
+      populateYearSelectors(years);
+      document.getElementById('loading-overlay').classList.add('hidden');
+
+      const anyVisible = ['dashboard', 'registrar', 'historial'].some(v => !document.getElementById('view-' + v).classList.contains('hidden'));
+      if (!anyVisible) switchView('dashboard');
+      else {
+        renderDashboard();
+        renderHistory();
+      }
+
+      if (showToastSync) showToast('Sincronizado con Google Sheets', 'success');
+    }
+
+    function populateYearSelectors(years) {
+      const opts = years.map(y => `<option value="${y}" ${y === state.selectedYear ? 'selected' : ''}>${y}</option>`).join('');
+      document.getElementById('global-year-select').innerHTML = opts;
+      document.getElementById('mobile-year-select').innerHTML = opts;
+    }
+
+    function onGlobalYearChange(year) {
+      state.selectedYear = Number(year);
+      document.getElementById('global-year-select').value = year;
+      document.getElementById('mobile-year-select').value = year;
+      renderDashboard();
+    }
+
+    function switchView(viewName) {
+      ['dashboard', 'registrar', 'historial'].forEach(v => {
+        document.getElementById('view-' + v).classList.add('hidden');
+        document.getElementById('nav-' + v).classList.remove('tab-active');
+      });
+
+      document.getElementById('view-' + viewName).classList.remove('hidden');
+      document.getElementById('nav-' + viewName).classList.add('tab-active');
+
+      if (viewName === 'dashboard') renderDashboard();
+      if (viewName === 'historial') renderHistory();
+    }
+
+    // ==========================================
+    // DASHBOARD
+    // ==========================================
+    function getStatsByYear(year) {
+      const stats = {};
+      PERMISO_TYPES.forEach(t => {
+        stats[t] = { total: state.quotas[t] ?? 0, consumidos: 0, disponibles: state.quotas[t] ?? 0 };
+      });
+
+      let webtimePending = 0;
+      state.records.filter(r => r.anio === year).forEach(r => {
+        if (!stats[r.tipo]) {
+          stats[r.tipo] = { total: 0, consumidos: 0, disponibles: 0 };
+        }
+        stats[r.tipo].consumidos += Number(r.dias) || 0;
+        if (r.webtime !== 'SI') webtimePending++;
+      });
+
+      Object.keys(stats).forEach(t => {
+        stats[t].disponibles = Math.max(0, stats[t].total - stats[t].consumidos);
+      });
+
+      return { stats, webtimePending };
+    }
+
+    function renderDashboard() {
+      const year = state.selectedYear;
+      document.getElementById('dash-year-badge').textContent = year;
+
+      const { stats, webtimePending } = getStatsByYear(year);
+
+      let sumTotal = 0, sumConsumidos = 0, sumDisponibles = 0;
+      const tbody = document.getElementById('summary-table-body');
+      tbody.innerHTML = '';
+
+      const chartLabels = [];
+      const chartDisponibles = [];
+      const chartConsumidos = [];
+
+      Object.keys(stats).forEach(tipo => {
+        const s = stats[tipo];
+        sumTotal += s.total;
+        sumConsumidos += s.consumidos;
+        sumDisponibles += s.disponibles;
+
+        chartLabels.push(tipo.length > 16 ? tipo.slice(0, 15) + '…' : tipo);
+        chartDisponibles.push(s.disponibles);
+        chartConsumidos.push(s.consumidos);
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(tipo)}</td>
+          <td class="px-3 py-3 text-center text-blue-600 font-semibold">${s.total}</td>
+          <td class="px-3 py-3 text-center text-amber-600 font-semibold">${s.consumidos}</td>
+          <td class="px-4 py-3 text-center">
+            <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${s.disponibles > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+              ${s.disponibles}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('kpi-total').textContent = sumTotal;
+      document.getElementById('kpi-consumidos').textContent = sumConsumidos;
+      document.getElementById('kpi-disponibles').textContent = sumDisponibles;
+      document.getElementById('kpi-webtime').textContent = webtimePending;
+
+      renderChart(chartLabels, chartDisponibles, chartConsumidos);
+    }
+
+    function renderChart(labels, disponibles, consumidos) {
+      const ctx = document.getElementById('permisosChart').getContext('2d');
+      if (state.chartInstance) state.chartInstance.destroy();
+
+      state.chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'Disponibles', data: disponibles, backgroundColor: '#2563eb', borderRadius: 6 },
+            { label: 'Consumidos', data: consumidos, backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // FORMULARIO REGISTRAR / EDITAR
+    // ==========================================
+    function initFormPills() {
+      const container = document.getElementById('tipo-pills-container');
+      container.innerHTML = PERMISO_TYPES.map(tipo => `
+        <button type="button" data-tipo="${tipo}" onclick="selectTipoPermiso('${tipo}')"
+          class="tipo-pill px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition">
+          ${tipo}
+        </button>
+      `).join('');
+    }
+
+    function selectTipoPermiso(tipo) {
+      document.getElementById('form-tipo').value = tipo;
+      document.querySelectorAll('.tipo-pill').forEach(btn => {
+        if (btn.dataset.tipo === tipo) {
+          btn.className = 'tipo-pill px-3.5 py-2 rounded-xl border border-bsmh-600 text-xs sm:text-sm font-semibold text-white bg-bsmh-600 shadow-sm transition';
+        } else {
+          btn.className = 'tipo-pill px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition';
+        }
+      });
+      updateFormAvailability();
+    }
+
+    function openNewPermiso() {
+      document.getElementById('form-title').textContent = 'Registrar Permiso';
+      document.getElementById('form-id').value = '';
+      const todayISO = new Date().toISOString().split('T')[0];
+      document.getElementById('form-anio').value = state.selectedYear;
+      document.getElementById('form-fecha').value = todayISO;
+      document.getElementById('form-dias').value = 1;
+      document.getElementById('form-notas').value = '';
+      document.getElementById('form-fecha-webtime').value = '';
+      setWebtime('NO');
+      onDateChange();
+      selectTipoPermiso('Asuntos Propios');
+      switchView('registrar');
+    }
+
+    function editPermiso(id) {
+      const rec = state.records.find(r => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('form-title').textContent = 'Editar Permiso #' + rec.id;
+      document.getElementById('form-id').value = rec.id;
+      document.getElementById('form-anio').value = rec.anio;
+      document.getElementById('form-fecha').value = rec.fecha;
+      document.getElementById('form-dia').value = rec.dia;
+      document.getElementById('form-dias').value = rec.dias;
+      document.getElementById('form-notas').value = rec.notas;
+      setWebtime(rec.webtime);
+      document.getElementById('form-fecha-webtime').value = rec.fechaWebtime || '';
+      selectTipoPermiso(rec.tipo);
+      switchView('registrar');
+    }
+
+    function cancelEdit() {
+      switchView('historial');
+    }
+
+    function onDateChange() {
+      const dateVal = document.getElementById('form-fecha').value;
+      if (!dateVal) {
+        document.getElementById('form-dia').value = '';
+        return;
+      }
+      const [y, m, d] = dateVal.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      document.getElementById('form-dia').value = days[dt.getDay()];
+    }
+
+    function stepNumber(inputId, delta, min = 0) {
+      const el = document.getElementById(inputId);
+      const val = Number(el.value) || 0;
+      el.value = Math.max(min, val + delta);
+      updateFormAvailability();
+    }
+
+    function setWebtime(val) {
+      document.getElementById('form-webtime').value = val;
+      const btnNo = document.getElementById('btn-webtime-no');
+      const btnSi = document.getElementById('btn-webtime-si');
+      const dateWrap = document.getElementById('webtime-date-wrapper');
+      const dateInput = document.getElementById('form-fecha-webtime');
+
+      if (val === 'SI') {
+        btnSi.className = 'py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow-sm transition';
+        btnNo.className = 'py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition';
+        dateWrap.classList.remove('opacity-50', 'pointer-events-none');
+        if (!dateInput.value) dateInput.value = new Date().toISOString().split('T')[0];
+      } else {
+        btnNo.className = 'py-2 rounded-lg text-sm font-bold bg-bsmh-600 text-white shadow-sm transition';
+        btnSi.className = 'py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition';
+        dateWrap.classList.add('opacity-50', 'pointer-events-none');
+        dateInput.value = '';
+      }
+    }
+
+    function updateFormAvailability() {
+      const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
+      const tipo = document.getElementById('form-tipo').value;
+      const editId = Number(document.getElementById('form-id').value) || null;
+      const diasSolicitados = Number(document.getElementById('form-dias').value) || 0;
+
+      if (!tipo) return;
+
+      const total = state.quotas[tipo] ?? 0;
+      let consumidos = 0;
+      state.records.forEach(r => {
+        if (r.anio === anio && r.tipo === tipo && r.id !== editId) {
+          consumidos += Number(r.dias) || 0;
+        }
+      });
+
+      const disponibles = total - consumidos;
+      document.getElementById('form-consumidos').value = consumidos;
+      document.getElementById('form-disponibles').value = Math.max(0, disponibles);
+
+      const warning = document.getElementById('dias-warning');
+      if (total > 0 && diasSolicitados > disponibles) warning.classList.remove('hidden');
+      else warning.classList.add('hidden');
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const tipo = document.getElementById('form-tipo').value;
+      if (!tipo) return showToast('Selecciona un Tipo de Permiso', 'error');
+
+      const payload = {
+        id: document.getElementById('form-id').value || null,
+        anio: Number(document.getElementById('form-anio').value),
+        fecha: document.getElementById('form-fecha').value,
+        dia: document.getElementById('form-dia').value,
+        tipo: tipo,
+        dias: Number(document.getElementById('form-dias').value),
+        webtime: document.getElementById('form-webtime').value,
+        fechaWebtime: document.getElementById('form-fecha-webtime').value,
+        notas: document.getElementById('form-notas').value.trim()
+      };
+
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Guardando...</span>';
+
+      const onSuccess = (res) => {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Guardar Permiso</span>';
+        showToast(res.message || 'Guardado correctamente', 'success');
+        loadData();
+        switchView('historial');
+      };
+
+      const onError = (err) => {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Guardar Permiso</span>';
+        showToast('Error al guardar: ' + err.message, 'error');
+      };
+
+      if (isInsideGAS) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).savePermiso(payload);
+      } else {
+        fetchApiPost({ action: 'save', payload }).then(onSuccess).catch(onError);
+      }
+    }
+
+    // ==========================================
+    // HISTORIAL + BUSCADOR CON "X"
+    // ==========================================
+    function initFilterSelects() {
+      const sel = document.getElementById('filter-tipo');
+      PERMISO_TYPES.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      });
+    }
+
+    function handleSearchInput() {
+      const input = document.getElementById('search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (input.value.length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      renderHistory();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      input.focus();
+      renderHistory();
+    }
+
+    function setHistoryYearFilter(yearVal) {
+      state.historyYearFilter = yearVal;
+      renderHistory();
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '—';
+      const p = iso.split('-');
+      if (p.length !== 3) return iso;
+      return `${p[2]}/${p[1]}/${p[0]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderYearPills() {
+      const counts = {};
+      state.records.forEach(r => { counts[r.anio] = (counts[r.anio] || 0) + 1; });
+      const years = Object.keys(counts).sort((a, b) => b - a);
+      const container = document.getElementById('year-filter-pills');
+
+      let html = `
+        <button onclick="setHistoryYearFilter('ALL')"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${state.historyYearFilter === 'ALL' ? 'bg-bsmh-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          Todo <span class="opacity-75 ml-1">${state.records.length}</span>
+        </button>
+      `;
+
+      years.forEach(y => {
+        const active = String(state.historyYearFilter) === String(y);
+        html += `
+          <button onclick="setHistoryYearFilter('${y}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-bsmh-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+            ${y} <span class="opacity-75 ml-1">${counts[y]}</span>
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderHistory() {
+      renderYearPills();
+
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const tipoFilter = document.getElementById('filter-tipo').value;
+      const webtimeFilter = document.getElementById('filter-webtime').value;
+      const yearFilter = state.historyYearFilter;
+
+      const filtered = state.records.filter(r => {
+        if (yearFilter !== 'ALL' && String(r.anio) !== String(yearFilter)) return false;
+        if (tipoFilter !== 'ALL' && r.tipo !== tipoFilter) return false;
+        if (webtimeFilter !== 'ALL' && r.webtime !== webtimeFilter) return false;
+
+        if (query) {
+          const haystack = [
+            r.tipo, r.notas, r.dia, formatDisplayDate(r.fecha), String(r.anio), r.webtime
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('results-count').textContent = `Mostrando ${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+
+      const tbody = document.getElementById('history-table-body');
+      const mobileContainer = document.getElementById('history-mobile-cards');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-12 text-slate-400">No se encontraron permisos con los filtros actuales.</td></tr>`;
+        mobileContainer.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200 text-sm">No se encontraron permisos.</div>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-slate-50/90 transition">
+          <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
+          <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
+          <td class="px-4 py-3">
+            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(r.tipo)}</span>
+          </td>
+          <td class="px-3 py-3 text-center font-semibold text-slate-800">${r.dias}</td>
+          <td class="px-3 py-3 text-center text-slate-500">${r.anio}</td>
+          <td class="px-4 py-3 text-slate-600 max-w-[220px] truncate" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas) || '—'}</td>
+          <td class="px-3 py-3 text-center">
+            <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')" title="Clic para cambiar estado Webtime"
+              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+              ${r.webtime}
+            </button>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar">✏️</button>
+            <button onclick="confirmDelete(${r.id})" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">🗑️</button>
+          </td>
+        </tr>
+      `).join('');
+
+      mobileContainer.innerHTML = filtered.map(r => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-bsmh-50 text-bsmh-700 mb-1">${escapeHtml(r.tipo)}</span>
+              <p class="font-bold text-slate-900 text-sm">${formatDisplayDate(r.fecha)} <span class="font-normal text-slate-500">(${escapeHtml(r.dia)})</span></p>
+            </div>
+            <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')"
+              class="px-2.5 py-1 rounded-full text-xs font-bold ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+              Webtime: ${r.webtime}
+            </button>
+          </div>
+          ${r.notas ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">${escapeHtml(r.notas)}</p>` : ''}
+          <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs text-slate-500">
+            <span>Año ${r.anio} · <strong>${r.dias} día(s)</strong></span>
+            <div class="flex gap-3">
+              <button onclick="editPermiso(${r.id})" class="font-semibold text-blue-600">Editar</button>
+              <button onclick="confirmDelete(${r.id})" class="font-semibold text-red-600">Eliminar</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function quickToggleWebtime(id, newStatus) {
+      showToast('Actualizando Webtime...', 'info');
+      const onSuccess = () => {
+        showToast('Webtime actualizado a ' + newStatus, 'success');
+        loadData();
+      };
+      const onError = (err) => showToast('Error: ' + err.message, 'error');
+
+      if (isInsideGAS) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).toggleWebtimeQuick(id, newStatus);
+      } else {
+        fetchApiPost({ action: 'toggleWebtime', id, status: newStatus }).then(onSuccess).catch(onError);
+      }
+    }
+
+    function confirmDelete(id) {
+      if (!confirm('¿Seguro que deseas eliminar este permiso de la hoja de cálculo?')) return;
+      const onSuccess = () => {
+        showToast('Permiso eliminado', 'success');
+        loadData();
+      };
+      const onError = (err) => showToast('Error: ' + err.message, 'error');
+
+      if (isInsideGAS) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).deletePermiso(id);
+      } else {
+        fetchApiPost({ action: 'delete', id }).then(onSuccess).catch(onError);
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      const colors = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-slate-800' };
+      inner.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2 ${colors[type] || colors.info}`;
+      inner.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+  </script>
+</body>
+</html>
