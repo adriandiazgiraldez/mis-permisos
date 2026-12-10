@@ -585,11 +585,15 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 45000);
       try {
-        const response = await fetch(SCRIPT_URL, {
-          method: 'POST',
+        const params = new URLSearchParams();
+        params.set('action', bodyObj.action);
+        if (bodyObj.payload !== undefined) params.set('payload', JSON.stringify(bodyObj.payload));
+        if (bodyObj.id !== undefined) params.set('id', String(bodyObj.id));
+        if (bodyObj.status !== undefined) params.set('status', String(bodyObj.status));
+
+        const response = await fetch(`${SCRIPT_URL}?${params.toString()}`, {
+          method: 'GET',
           redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(bodyObj),
           signal: controller.signal
         });
         const json = await response.json();
