@@ -282,9 +282,6 @@
             <h2 id="form-title" class="text-lg font-bold text-slate-900">Registrar Permiso</h2>
             <p class="text-xs text-slate-500">Se sincronizará directamente en la hoja "MIS PERMISOS"</p>
           </div>
-          <button onclick="cancelEdit()" class="text-sm text-slate-500 hover:text-slate-800 font-medium px-3 py-1.5 rounded-lg hover:bg-slate-200/60">
-            Cancelar
-          </button>
         </div>
 
         <form id="permiso-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-5">
@@ -323,6 +320,16 @@
             <label class="block text-xs font-semibold text-slate-600 mb-2">Tipo de Permiso *</label>
             <input type="hidden" id="form-tipo" required />
             <div id="tipo-pills-container" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Selector de Festivo a compensar (visible solo al elegir Festivo) -->
+          <div id="festivo-compensar-wrapper" class="hidden p-3.5 bg-teal-50/70 border border-teal-200 rounded-xl space-y-1.5">
+            <label for="form-festivo-compensar" class="block text-xs font-bold text-teal-900">
+              ¿Por qué festivo disponible lo vas a compensar?
+            </label>
+            <select id="form-festivo-compensar" onchange="onFestivoCompensarChange()"
+              class="w-full bg-white border border-teal-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </select>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
@@ -377,7 +384,11 @@
               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500"></textarea>
           </div>
 
-          <div class="pt-2 flex justify-end gap-3">
+          <div class="pt-2 flex flex-col-reverse sm:flex-row justify-end gap-3">
+            <button type="button" onclick="cancelEdit()"
+              class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold transition">
+              Cancelar
+            </button>
             <button type="submit" id="btn-submit"
               class="w-full sm:w-auto bg-bsmh-600 hover:bg-bsmh-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
               <span>Guardar Permiso</span>
@@ -559,7 +570,7 @@
       { tipo: 'Vacaciones', cupo: 23, unidad: 'días' },
       { tipo: 'Conciliación Familiar', cupo: 2, unidad: 'días' },
       { tipo: 'Actos Voluntarios', cupo: 32, unidad: 'días' },
-      { tipo: 'Festivos | Otros', cupo: 2, unidad: 'días' },
+      { tipo: 'Festivo', cupo: 2, unidad: 'días' },
       { tipo: 'Cursos de formación', cupo: 20, unidad: 'horas' },
       { tipo: 'Desquites', cupo: 0, unidad: 'días' }
     ];
@@ -1211,8 +1222,43 @@
           document.getElementById('form-dias').value = 1;
         }
       }
+      updateFestivoCompensarOptions();
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
+    }
+
+    function updateFestivoCompensarOptions() {
+      const tipo = (document.getElementById('form-tipo').value || '').toLowerCase();
+      const wrapper = document.getElementById('festivo-compensar-wrapper');
+      const select = document.getElementById('form-festivo-compensar');
+      if (!wrapper || !select) return;
+
+      if (!tipo.includes('festivo')) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
+      const cfg = getActiveConfigForYear(anio).find(c => c.tipo.toLowerCase().includes('festivo'));
+      const fechas = (cfg && Array.isArray(cfg.festivosFechas)) ? cfg.festivosFechas : [];
+
+      if (fechas.length === 0) {
+        select.innerHTML = '<option value="">Sin festivos configurados (añádelos en Configuración)</option>';
+      } else {
+        select.innerHTML = '<option value="">-- Selecciona el festivo a compensar --</option>' +
+          fechas.map(f => {
+            const label = getDayNameFromDateStr(f);
+            return `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
+          }).join('');
+      }
+    }
+
+    function onFestivoCompensarChange() {
+      const val = document.getElementById('form-festivo-compensar').value;
+      if (!val) return;
+      const notasEl = document.getElementById('form-notas');
+      notasEl.value = `Compensa festivo: ${val}`;
     }
 
     function applyCursoDefaultHours() {
