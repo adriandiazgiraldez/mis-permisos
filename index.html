@@ -994,7 +994,8 @@
       });
 
       Object.keys(stats).forEach(t => {
-        stats[t].disponibles = Math.max(0, stats[t].total - stats[t].consumidos);
+        stats[t].consumidos = Number(stats[t].consumidos.toFixed(2));
+        stats[t].disponibles = Number(Math.max(0, stats[t].total - stats[t].consumidos).toFixed(2));
       });
 
       return { stats, webtimePending };
