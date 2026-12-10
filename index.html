@@ -510,6 +510,22 @@
 
   </main>
 
+  <!-- MODAL GLOBAL DE PROGRESO -->
+  <div id="progress-overlay" class="fixed inset-0 z-[60] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-4 animate-fade">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div id="progress-spinner" class="w-5 h-5 border-2 border-bsmh-200 border-t-bsmh-600 rounded-full animate-spin shrink-0"></div>
+          <p id="progress-label" class="text-sm font-bold text-slate-800">Procesando...</p>
+        </div>
+        <span id="progress-percent" class="text-sm font-extrabold text-bsmh-600 tabular-nums">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-bsmh-600 rounded-full transition-all duration-200 ease-out" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
     <div id="toast-inner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2"></div>
   </div>
@@ -569,13 +585,23 @@
     }
 
     async function fetchApiGet() {
-      const response = await fetch(`${SCRIPT_URL}?action=getData`, {
-        method: 'GET',
-        redirect: 'follow'
-      });
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error || 'Error al obtener datos');
-      return json.data;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=getData`, {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        const json = await response.json();
+        if (!json.success) throw new Error(json.error || 'Error al obtener datos');
+        return json.data;
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('Tiempo de espera agotado al cargar los datos.');
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     // ==========================================
@@ -588,30 +614,29 @@
     function loadData(showToastSync = false) {
       const syncIcon = document.getElementById('sync-icon');
       syncIcon.classList.add('animate-spin');
+      startProgress(showToastSync ? 'Sincronizando con Google Sheets...' : 'Cargando permisos...');
+
+      const handleSuccess = (res) => {
+        syncIcon.classList.remove('animate-spin');
+        finishProgress(() => onDataLoaded(res, showToastSync));
+      };
+
+      const handleError = (err, prefix) => {
+        syncIcon.classList.remove('animate-spin');
+        stopProgress();
+        showToast(prefix + err.message, 'error');
+        document.getElementById('loading-overlay').classList.add('hidden');
+      };
 
       if (isInsideGAS) {
         google.script.run
-          .withSuccessHandler((res) => {
-            syncIcon.classList.remove('animate-spin');
-            onDataLoaded(res, showToastSync);
-          })
-          .withFailureHandler((err) => {
-            syncIcon.classList.remove('animate-spin');
-            showToast('Error al cargar: ' + err.message, 'error');
-            document.getElementById('loading-overlay').classList.add('hidden');
-          })
+          .withSuccessHandler(handleSuccess)
+          .withFailureHandler((err) => handleError(err, 'Error al cargar: '))
           .getInitialData();
       } else {
         fetchApiGet()
-          .then((res) => {
-            syncIcon.classList.remove('animate-spin');
-            onDataLoaded(res, showToastSync);
-          })
-          .catch((err) => {
-            syncIcon.classList.remove('animate-spin');
-            showToast('Error de conexión: ' + err.message, 'error');
-            document.getElementById('loading-overlay').classList.add('hidden');
-          });
+          .then(handleSuccess)
+          .catch((err) => handleError(err, 'Error de conexión: '));
       }
     }
 
@@ -872,6 +897,7 @@
       const btn = document.getElementById('btn-save-config');
       btn.disabled = true;
       btn.textContent = 'Guardando...';
+      startProgress(`Guardando configuración de ${year}...`);
 
       const resetBtn = () => {
         btn.disabled = false;
@@ -880,15 +906,18 @@
 
       const onSuccess = (res) => {
         resetBtn();
-        state.configByYear[year] = newList;
-        initFormPills();
-        initFilterSelects();
-        renderDashboard();
-        showToast((res && res.message) ? res.message : 'Configuración guardada correctamente.', 'success');
+        finishProgress(() => {
+          state.configByYear[year] = newList;
+          initFormPills();
+          initFilterSelects();
+          renderDashboard();
+          showToast((res && res.message) ? res.message : 'Configuración guardada correctamente.', 'success');
+        });
       };
 
       const onError = (err) => {
         resetBtn();
+        stopProgress();
         showToast('Error al guardar configuración: ' + (err.message || err), 'error');
       };
 
@@ -1236,18 +1265,22 @@
       const btn = document.getElementById('btn-submit');
       btn.disabled = true;
       btn.innerHTML = '<span>Guardando...</span>';
+      startProgress(payload.id ? 'Actualizando permiso...' : 'Guardando permiso...');
 
       const onSuccess = (res) => {
         btn.disabled = false;
         btn.innerHTML = '<span>Guardar Permiso</span>';
-        showToast(res.message || 'Guardado correctamente', 'success');
-        loadData();
-        switchView('historial');
+        finishProgress(() => {
+          showToast(res.message || 'Guardado correctamente', 'success');
+          loadData();
+          switchView('historial');
+        });
       };
 
       const onError = (err) => {
         btn.disabled = false;
         btn.innerHTML = '<span>Guardar Permiso</span>';
+        stopProgress();
         showToast('Error al guardar: ' + err.message, 'error');
       };
 
@@ -1483,12 +1516,17 @@
     }
 
     function quickToggleWebtime(id, newStatus) {
-      showToast('Actualizando Webtime...', 'info');
+      startProgress('Actualizando estado Webtime...');
       const onSuccess = () => {
-        showToast('Webtime actualizado a ' + newStatus, 'success');
-        loadData();
+        finishProgress(() => {
+          showToast('Webtime actualizado a ' + newStatus, 'success');
+          loadData();
+        });
       };
-      const onError = (err) => showToast('Error: ' + err.message, 'error');
+      const onError = (err) => {
+        stopProgress();
+        showToast('Error: ' + err.message, 'error');
+      };
 
       if (isInsideGAS) {
         google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).toggleWebtimeQuick(id, newStatus);
@@ -1499,17 +1537,77 @@
 
     function confirmDelete(id) {
       if (!confirm('¿Seguro que deseas eliminar este permiso de la hoja de cálculo?')) return;
+      startProgress('Eliminando permiso...');
       const onSuccess = () => {
-        showToast('Permiso eliminado', 'success');
-        loadData();
+        finishProgress(() => {
+          showToast('Permiso eliminado', 'success');
+          loadData();
+        });
       };
-      const onError = (err) => showToast('Error: ' + err.message, 'error');
+      const onError = (err) => {
+        stopProgress();
+        showToast('Error: ' + err.message, 'error');
+      };
 
       if (isInsideGAS) {
         google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).deletePermiso(id);
       } else {
         fetchApiPost({ action: 'delete', id }).then(onSuccess).catch(onError);
       }
+    }
+
+    let progressTimer = null;
+    let progressValue = 0;
+
+    function startProgress(label = 'Procesando...') {
+      clearInterval(progressTimer);
+      progressValue = 12;
+
+      const overlay = document.getElementById('progress-overlay');
+      const bar = document.getElementById('progress-bar');
+      const pct = document.getElementById('progress-percent');
+      const lbl = document.getElementById('progress-label');
+      const spinner = document.getElementById('progress-spinner');
+
+      lbl.textContent = label;
+      pct.textContent = '12%';
+      pct.className = 'text-sm font-extrabold text-bsmh-600 tabular-nums';
+      bar.style.width = '12%';
+      bar.className = 'h-full bg-bsmh-600 rounded-full transition-all duration-200 ease-out';
+      spinner.classList.remove('hidden');
+      overlay.classList.remove('hidden');
+
+      progressTimer = setInterval(() => {
+        if (progressValue < 50) progressValue += 10;
+        else if (progressValue < 80) progressValue += 4;
+        else if (progressValue < 92) progressValue += 1;
+        bar.style.width = progressValue + '%';
+        pct.textContent = progressValue + '%';
+      }, 220);
+    }
+
+    function finishProgress(callback) {
+      clearInterval(progressTimer);
+      const overlay = document.getElementById('progress-overlay');
+      const bar = document.getElementById('progress-bar');
+      const pct = document.getElementById('progress-percent');
+      const spinner = document.getElementById('progress-spinner');
+
+      bar.style.width = '100%';
+      bar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-200 ease-out';
+      pct.textContent = '100%';
+      pct.className = 'text-sm font-extrabold text-emerald-600 tabular-nums';
+      spinner.classList.add('hidden');
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        if (typeof callback === 'function') callback();
+      }, 300);
+    }
+
+    function stopProgress() {
+      clearInterval(progressTimer);
+      document.getElementById('progress-overlay').classList.add('hidden');
     }
 
     function showToast(msg, type = 'info') {
