@@ -1068,11 +1068,23 @@
     // ==========================================
     function initFormPills() {
       const anio = Number(document.getElementById('form-anio') ? document.getElementById('form-anio').value : state.selectedYear) || state.selectedYear;
+      const editId = Number(document.getElementById('form-id') ? document.getElementById('form-id').value : 0) || null;
       const config = getActiveConfigForYear(anio);
       const container = document.getElementById('tipo-pills-container');
       if (!container) return;
 
-      container.innerHTML = config.map(item => `
+      const visibleConfig = config.filter(item => {
+        if (item.cupo <= 0) return true;
+        let consumidos = 0;
+        state.records.forEach(r => {
+          if (r.tipo === item.tipo && r.anio === anio && r.id !== editId) {
+            consumidos += Number(r.dias) || 0;
+          }
+        });
+        return (item.cupo - consumidos) > 0;
+      });
+
+      container.innerHTML = visibleConfig.map(item => `
         <button type="button" data-tipo="${escapeHtml(item.tipo)}" data-unidad="${item.unidad}" onclick="selectTipoPermiso('${escapeHtml(item.tipo)}')"
           class="tipo-pill px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition">
           ${escapeHtml(item.tipo)} ${item.unidad === 'horas' ? '<span class="text-[10px] text-blue-500 font-bold ml-1">(Horas)</span>' : ''}
@@ -1141,8 +1153,9 @@
       onDateChange();
 
       initFormPills();
-      const cfg = getActiveConfigForYear(realYear);
-      if (cfg.length > 0) selectTipoPermiso(cfg[0].tipo);
+      const firstPill = document.querySelector('#tipo-pills-container .tipo-pill');
+      if (firstPill) selectTipoPermiso(firstPill.dataset.tipo);
+      else document.getElementById('form-tipo').value = '';
 
       switchView('registrar');
     }
