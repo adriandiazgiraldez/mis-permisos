@@ -121,7 +121,7 @@
         Resumen y Gráfico
       </button>
 
-      <button onclick="switchView('registrar')" id="nav-registrar"
+      <button onclick="openNewPermiso()" id="nav-registrar"
         class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
         <svg class="w-5 h-5 shrink-0 text-bsmh-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -883,8 +883,13 @@
           .withFailureHandler(onError)
           .saveYearConfig(year, newList);
       } else {
-        fetchApiPost({ action: 'saveYearConfig', anio: year, configList: newList })
-          .then(onSuccess)
+        const url = `${SCRIPT_URL}?action=saveYearConfig&anio=${year}&configList=${encodeURIComponent(JSON.stringify(newList))}`;
+        fetch(url, { method: 'GET', redirect: 'follow' })
+          .then(r => r.json())
+          .then(json => {
+            if (json.success === false) throw new Error(json.error || 'Error al guardar');
+            onSuccess(json);
+          })
           .catch(onError);
       }
     }
