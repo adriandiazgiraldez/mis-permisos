@@ -718,36 +718,103 @@
       tbody.innerHTML = '';
 
       list.forEach((item, index) => {
-        tbody.appendChild(createConfigRow(item.tipo, item.cupo, item.unidad, index));
+        tbody.appendChild(createConfigRow(item.tipo, item.cupo, item.unidad, index, item.festivosFechas || []));
       });
     }
 
-    function createConfigRow(tipo = '', cupo = 0, unidad = 'días', index = 0) {
+    function createConfigRow(tipo = '', cupo = 0, unidad = 'días', index = 0, festivosFechas = []) {
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition config-row';
+      const isFestivo = tipo.toLowerCase().includes('festivo');
+      
       tr.innerHTML = `
-        <td class="px-4 py-2.5">
+        <td class="px-4 py-2.5 align-top">
           <input type="text" value="${escapeHtml(tipo)}" required placeholder="Nombre del permiso"
+            oninput="handleConfigTipoChange(this)"
             class="cfg-tipo w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
+          <div class="festivos-container mt-2 space-y-1.5 ${isFestivo ? '' : 'hidden'}"></div>
         </td>
-        <td class="px-4 py-2.5 text-center">
-          <input type="number" step="0.5" min="0" value="${cupo}" required
+        <td class="px-4 py-2.5 text-center align-top">
+          <input type="number" step="1" min="0" value="${Math.round(cupo)}" required
+            oninput="handleConfigCupoChange(this)"
             class="cfg-cupo w-24 text-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
         </td>
-        <td class="px-4 py-2.5 text-center">
+        <td class="px-4 py-2.5 text-center align-top">
           <select class="cfg-unidad bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold">
             <option value="días" ${unidad === 'días' ? 'selected' : ''}>Días</option>
             <option value="horas" ${unidad === 'horas' ? 'selected' : ''}>Horas</option>
           </select>
         </td>
-        <td class="px-4 py-2.5 text-right">
+        <td class="px-4 py-2.5 text-right align-top">
           <button type="button" onclick="this.closest('tr').remove()" title="Eliminar este tipo de permiso"
             class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
           </button>
         </td>
       `;
+
+      if (isFestivo) {
+        renderFestivosInputs(tr.querySelector('.festivos-container'), Math.round(cupo), festivosFechas);
+      }
       return tr;
+    }
+
+    function handleConfigTipoChange(input) {
+      const row = input.closest('tr');
+      const isFestivo = input.value.toLowerCase().includes('festivo');
+      const container = row.querySelector('.festivos-container');
+      if (isFestivo) {
+        container.classList.remove('hidden');
+        const cupo = parseInt(row.querySelector('.cfg-cupo').value) || 0;
+        renderFestivosInputs(container, cupo);
+      } else {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+      }
+    }
+
+    function handleConfigCupoChange(input) {
+      const row = input.closest('tr');
+      const isFestivo = row.querySelector('.cfg-tipo').value.toLowerCase().includes('festivo');
+      if (isFestivo) {
+        const container = row.querySelector('.festivos-container');
+        renderFestivosInputs(container, parseInt(input.value) || 0);
+      }
+    }
+
+    function renderFestivosInputs(container, count, existingDates = []) {
+      const currentValues = Array.from(container.querySelectorAll('.festivo-date-input')).map(i => i.value);
+      container.innerHTML = '';
+      if (count <= 0) return;
+
+      for (let i = 0; i < count; i++) {
+        const dateVal = existingDates[i] || currentValues[i] || '';
+        const dayLabel = getDayNameFromDateStr(dateVal);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-2 bg-amber-50/70 border border-amber-200/80 rounded-lg px-2.5 py-1 text-xs text-amber-900';
+        wrap.innerHTML = `
+          <span class="font-bold text-[11px] text-amber-700">Día ${i + 1}:</span>
+          <input type="date" value="${dateVal}" onchange="updateFestivoLabel(this)"
+            class="festivo-date-input bg-white border border-amber-300 rounded px-1.5 py-0.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500" />
+          <span class="festivo-day-label font-semibold text-amber-800">${dayLabel ? '· ' + dayLabel : ''}</span>
+        `;
+        container.appendChild(wrap);
+      }
+    }
+
+    function getDayNameFromDateStr(val) {
+      if (!val) return '';
+      const [y, m, d] = val.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      return `${days[dt.getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+    }
+
+    function updateFestivoLabel(input) {
+      const label = input.parentElement.querySelector('.festivo-day-label');
+      const formatted = getDayNameFromDateStr(input.value);
+      label.textContent = formatted ? '· ' + formatted : '';
     }
 
     function addNewConfigRow() {
@@ -762,39 +829,53 @@
 
       for (let r of rows) {
         const tipo = r.querySelector('.cfg-tipo').value.trim();
-        const cupo = Number(r.querySelector('.cfg-cupo').value) || 0;
+        const cupo = Math.round(Number(r.querySelector('.cfg-cupo').value) || 0);
         const unidad = r.querySelector('.cfg-unidad').value;
         if (!tipo) {
           showToast('El nombre del permiso no puede estar vacío.', 'error');
           return;
         }
-        newList.push({ tipo, cupo, unidad });
+
+        const festivosFechas = [];
+        r.querySelectorAll('.festivo-date-input').forEach(inp => {
+          if (inp.value) festivosFechas.push(inp.value);
+        });
+
+        newList.push({ tipo, cupo, unidad, festivosFechas });
       }
 
       const btn = document.getElementById('btn-save-config');
       btn.disabled = true;
       btn.textContent = 'Guardando...';
 
-      const onSuccess = (res) => {
+      const resetBtn = () => {
         btn.disabled = false;
-        btn.textContent = 'Guardar Configuración en Google Sheets';
+        btn.textContent = 'Guardar';
+      };
+
+      const onSuccess = (res) => {
+        resetBtn();
         state.configByYear[year] = newList;
         initFormPills();
         initFilterSelects();
         renderDashboard();
-        showToast(res.message || 'Configuración guardada correctamente.', 'success');
+        showToast((res && res.message) ? res.message : 'Configuración guardada correctamente.', 'success');
       };
 
       const onError = (err) => {
-        btn.disabled = false;
-        btn.textContent = 'Guardar Configuración en Google Sheets';
-        showToast('Error al guardar configuración: ' + err.message, 'error');
+        resetBtn();
+        showToast('Error al guardar configuración: ' + (err.message || err), 'error');
       };
 
       if (isInsideGAS) {
-        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).saveYearConfig(year, newList);
+        google.script.run
+          .withSuccessHandler(onSuccess)
+          .withFailureHandler(onError)
+          .saveYearConfig(year, newList);
       } else {
-        fetchApiPost({ action: 'saveYearConfig', anio: year, configList: newList }).then(onSuccess).catch(onError);
+        fetchApiPost({ action: 'saveYearConfig', anio: year, configList: newList })
+          .then(onSuccess)
+          .catch(onError);
       }
     }
 
@@ -984,11 +1065,15 @@
     function openNewPermiso() {
       document.getElementById('form-title').textContent = 'Registrar Permiso';
       document.getElementById('form-id').value = '';
+      
+      const realYear = new Date().getFullYear();
       const now = new Date();
-      const todayISO = now.toISOString().split('T')[0];
-      const realCurrentYear = now.getFullYear();
-      // Garantiza siempre el año actual real como predeterminado
-      document.getElementById('form-anio').value = realCurrentYear;
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const todayISO = `${yyyy}-${mm}-${dd}`;
+
+      document.getElementById('form-anio').value = realYear;
       document.getElementById('form-fecha').value = todayISO;
       document.getElementById('form-dias').value = 1;
       document.getElementById('form-notas').value = '';
@@ -997,7 +1082,7 @@
       onDateChange();
 
       initFormPills();
-      const cfg = getActiveConfigForYear(state.selectedYear);
+      const cfg = getActiveConfigForYear(realYear);
       if (cfg.length > 0) selectTipoPermiso(cfg[0].tipo);
 
       switchView('registrar');
