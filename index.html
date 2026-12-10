@@ -564,7 +564,7 @@
     // ==========================================
     async function fetchApiPost(bodyObj) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
       try {
         const response = await fetch(SCRIPT_URL, {
           method: 'POST',
@@ -586,7 +586,7 @@
 
     async function fetchApiGet() {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
       try {
         const response = await fetch(`${SCRIPT_URL}?action=getData`, {
           method: 'GET',
@@ -1278,22 +1278,41 @@
       const btn = document.getElementById('btn-submit');
       btn.disabled = true;
       btn.innerHTML = '<span>Guardando...</span>';
-      startProgress(payload.id ? 'Actualizando permiso...' : 'Guardando permiso...');
 
       const onSuccess = (res) => {
         btn.disabled = false;
         btn.innerHTML = '<span>Guardar Permiso</span>';
-        finishProgress(() => {
-          showToast(res.message || 'Guardado correctamente', 'success');
-          loadData();
-          switchView('historial');
-        });
+
+        const savedId = Number(payload.id || (res && res.id));
+        const newRecord = {
+          id: savedId,
+          fecha: payload.fecha,
+          tipo: payload.tipo,
+          dias: payload.dias,
+          anio: payload.anio,
+          notas: payload.notas,
+          dia: payload.dia,
+          webtime: payload.webtime,
+          fechaWebtime: payload.fechaWebtime || ''
+        };
+
+        if (payload.id) {
+          const idx = state.records.findIndex(r => Number(r.id) === savedId);
+          if (idx !== -1) state.records[idx] = newRecord;
+          else state.records.unshift(newRecord);
+        } else {
+          state.records.unshift(newRecord);
+        }
+
+        state.historyYearFilter = payload.anio;
+        showToast(res.message || 'Guardado correctamente', 'success');
+        renderDashboard();
+        switchView('historial');
       };
 
       const onError = (err) => {
         btn.disabled = false;
         btn.innerHTML = '<span>Guardar Permiso</span>';
-        stopProgress();
         showToast('Error al guardar: ' + err.message, 'error');
       };
 
