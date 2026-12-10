@@ -476,7 +476,21 @@
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
               <tr>
-                <th class="px-4 py-3 font-semibold">Fecha</th>
+                <th class="px-4 py-3 font-semibold">
+                  <div class="flex items-center gap-1.5">
+                    <span>Fecha</span>
+                    <div class="inline-flex items-center bg-slate-200/70 rounded-md p-0.5">
+                      <button type="button" onclick="setHistorySortOrder('asc')" id="sort-fecha-asc" title="Menor a mayor (más antiguos primero)"
+                        class="p-0.5 rounded transition text-slate-500 hover:text-slate-900">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
+                      </button>
+                      <button type="button" onclick="setHistorySortOrder('desc')" id="sort-fecha-desc" title="Mayor a menor (más recientes primero)"
+                        class="p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </th>
                 <th class="px-4 py-3 font-semibold">Día</th>
                 <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
                 <th class="px-3 py-3 text-center font-semibold">Días</th>
@@ -523,6 +537,7 @@
       selectedYear: new Date().getFullYear(),
       configSelectedYear: new Date().getFullYear(),
       historyYearFilter: new Date().getFullYear(),
+      historySortOrder: 'desc',
       chartInstance: null
     };
 
@@ -1324,8 +1339,47 @@
       container.innerHTML = html;
     }
 
+    function setHistorySortOrder(order) {
+      state.historySortOrder = order;
+      renderHistory();
+    }
+
     function renderHistory() {
       renderYearPills();
+
+      // Actualizar estilo visual de los botones de ordenación
+      const btnAsc = document.getElementById('sort-fecha-asc');
+      const btnDesc = document.getElementById('sort-fecha-desc');
+      if (btnAsc && btnDesc) {
+        if (state.historySortOrder === 'asc') {
+          btnAsc.className = 'p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm';
+          btnDesc.className = 'p-0.5 rounded transition text-slate-500 hover:text-slate-900';
+        } else {
+          btnDesc.className = 'p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm';
+          btnAsc.className = 'p-0.5 rounded transition text-slate-500 hover:text-slate-900';
+        }
+      }
+
+      // Calcular el número acumulado cronológico (1/8, 2/8...) por año y tipo
+      const sortedAsc = [...state.records].sort((a, b) => {
+        if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
+        return a.id - b.id;
+      });
+      const runningTotals = {};
+      const badgeMap = {};
+      sortedAsc.forEach(r => {
+        const key = `${r.anio}||${r.tipo}`;
+        runningTotals[key] = (runningTotals[key] || 0) + (Number(r.dias) || 0);
+        const cfg = getActiveConfigForYear(r.anio).find(c => c.tipo === r.tipo);
+        const cupo = cfg ? cfg.cupo : 0;
+        const isHoras = (cfg && cfg.unidad === 'horas') || r.tipo.toLowerCase().includes('curso');
+        const val = runningTotals[key];
+        if (cupo > 0) {
+          badgeMap[r.id] = isHoras ? `${val}h/${cupo}h` : `${val}/${cupo}`;
+        } else {
+          badgeMap[r.id] = isHoras ? `${val}h` : `${val}`;
+        }
+      });
 
       const query = document.getElementById('search-input').value.trim().toLowerCase();
       const tipoFilter = document.getElementById('filter-tipo').value;
@@ -1346,6 +1400,16 @@
         return true;
       });
 
+      // Ordenar según selección de Fecha (asc o desc)
+      filtered.sort((a, b) => {
+        if (a.fecha !== b.fecha) {
+          return state.historySortOrder === 'asc'
+            ? a.fecha.localeCompare(b.fecha)
+            : b.fecha.localeCompare(a.fecha);
+        }
+        return state.historySortOrder === 'asc' ? a.id - b.id : b.id - a.id;
+      });
+
       document.getElementById('results-count').textContent = `Mostrando ${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
 
       const tbody = document.getElementById('history-table-body');
@@ -1359,12 +1423,16 @@
 
       tbody.innerHTML = filtered.map(r => {
         const isHoras = r.tipo.toLowerCase().includes('curso');
+        const counterBadge = badgeMap[r.id] || '';
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
             <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
             <td class="px-4 py-3">
-              <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isHoras ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(r.tipo)}</span>
+              <div class="inline-flex items-center gap-1.5">
+                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isHoras ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(r.tipo)}</span>
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100">${counterBadge}</span>
+              </div>
             </td>
             <td class="px-3 py-3 text-center font-semibold text-slate-800">${r.dias}${isHoras ? 'h' : ''}</td>
             <td class="px-3 py-3 text-center text-slate-500">${r.anio}</td>
@@ -1385,11 +1453,15 @@
 
       mobileContainer.innerHTML = filtered.map(r => {
         const isHoras = r.tipo.toLowerCase().includes('curso');
+        const counterBadge = badgeMap[r.id] || '';
         return `
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold ${isHoras ? 'bg-blue-50 text-blue-700' : 'bg-bsmh-50 text-bsmh-700'} mb-1">${escapeHtml(r.tipo)}</span>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold ${isHoras ? 'bg-blue-50 text-blue-700' : 'bg-bsmh-50 text-bsmh-700'}">${escapeHtml(r.tipo)}</span>
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${counterBadge}</span>
+                </div>
                 <p class="font-bold text-slate-900 text-sm">${formatDisplayDate(r.fecha)} <span class="font-normal text-slate-500">(${escapeHtml(r.dia)})</span></p>
               </div>
               <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')"
