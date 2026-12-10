@@ -730,12 +730,39 @@
       renderHistory();
     }
 
+    function getCursosCarryOver(targetYear) {
+      const years = new Set();
+      state.records.forEach(r => { if (r.anio) years.add(Number(r.anio)); });
+      Object.keys(state.configByYear).forEach(k => years.add(Number(k)));
+      const minYear = years.size > 0 ? Math.min(...years) : targetYear;
+
+      let prevDisp = 20;
+      for (let y = minYear; y < targetYear; y++) {
+        const cfgList = state.configByYear[y];
+        const cursoCfg = cfgList ? cfgList.find(c => c.tipo.toLowerCase().includes('curso')) : null;
+        const cupo = cursoCfg ? Number(cursoCfg.cupo) : prevDisp;
+        let used = 0;
+        state.records.forEach(r => {
+          if (Number(r.anio) === y && String(r.tipo || '').toLowerCase().includes('curso')) {
+            used += Number(r.dias) || 0;
+          }
+        });
+        prevDisp = Number(Math.max(0, cupo - used).toFixed(2));
+      }
+      return prevDisp;
+    }
+
     function getActiveConfigForYear(year) {
       const y = Number(year) || state.selectedYear;
       if (state.configByYear[y] && state.configByYear[y].length > 0) {
         return JSON.parse(JSON.stringify(state.configByYear[y]));
       }
-      return JSON.parse(JSON.stringify(state.baseDefaults));
+      const list = JSON.parse(JSON.stringify(state.baseDefaults));
+      const cursoItem = list.find(c => c.tipo.toLowerCase().includes('curso'));
+      if (cursoItem) {
+        cursoItem.cupo = getCursosCarryOver(y);
+      }
+      return list;
     }
 
     function toggleMobileMenu() {
