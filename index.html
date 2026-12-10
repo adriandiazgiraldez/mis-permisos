@@ -1242,12 +1242,23 @@
       const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
       const cfg = getActiveConfigForYear(anio).find(c => c.tipo.toLowerCase().includes('festivo'));
       const fechas = (cfg && Array.isArray(cfg.festivosFechas)) ? cfg.festivosFechas : [];
+      const editId = Number(document.getElementById('form-id').value) || null;
+      const usedNotas = state.records
+        .filter(r => r.anio === anio && r.id !== editId && r.tipo.toLowerCase().includes('festivo'))
+        .map(r => String(r.notas || ''));
+
+      const availableFechas = fechas.filter(f => {
+        const label = getDayNameFromDateStr(f);
+        return !usedNotas.some(n => n.includes(label));
+      });
 
       if (fechas.length === 0) {
         select.innerHTML = '<option value="">Sin festivos configurados (añádelos en Configuración)</option>';
+      } else if (availableFechas.length === 0) {
+        select.innerHTML = '<option value="">Todos los festivos ya han sido compensados</option>';
       } else {
         select.innerHTML = '<option value="">-- Selecciona el festivo a compensar --</option>' +
-          fechas.map(f => {
+          availableFechas.map(f => {
             const label = getDayNameFromDateStr(f);
             return `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
           }).join('');
@@ -1369,6 +1380,11 @@
       const dt = new Date(y, m - 1, d);
       const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       document.getElementById('form-dia').value = days[dt.getDay()];
+      const wtInput = document.getElementById('form-fecha-webtime');
+      if (wtInput) {
+        wtInput.max = dateVal;
+        if (wtInput.value && wtInput.value > dateVal) wtInput.value = dateVal;
+      }
       applyCursoDefaultHours();
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
@@ -1392,7 +1408,16 @@
         btnSi.className = 'py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow-sm transition';
         btnNo.className = 'py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition';
         dateWrap.classList.remove('opacity-50', 'pointer-events-none');
-        if (!dateInput.value) dateInput.value = new Date().toISOString().split('T')[0];
+        const fechaPermiso = document.getElementById('form-fecha').value;
+        if (fechaPermiso) dateInput.max = fechaPermiso;
+        else dateInput.removeAttribute('max');
+
+        const todayISO = new Date().toISOString().split('T')[0];
+        if (!dateInput.value) {
+          dateInput.value = (fechaPermiso && todayISO > fechaPermiso) ? fechaPermiso : todayISO;
+        } else if (fechaPermiso && dateInput.value > fechaPermiso) {
+          dateInput.value = fechaPermiso;
+        }
       } else {
         btnNo.className = 'py-2 rounded-lg text-sm font-bold bg-bsmh-600 text-white shadow-sm transition';
         btnSi.className = 'py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition';
