@@ -1375,8 +1375,9 @@
         }
       });
 
-      const disponibles = Math.max(0, cfgItem.cupo - consumidos);
-      document.getElementById('form-consumidos').value = `${consumidos} ${unitLabel}`;
+      const consumidosClean = Number(consumidos.toFixed(2));
+      const disponibles = Number(Math.max(0, cfgItem.cupo - consumidos).toFixed(2));
+      document.getElementById('form-consumidos').value = `${consumidosClean} ${unitLabel}`;
       document.getElementById('form-disponibles').value = `${disponibles} ${unitLabel}`;
 
       const warning = document.getElementById('dias-warning');
