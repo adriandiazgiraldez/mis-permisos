@@ -373,7 +373,7 @@
 
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Notas</label>
-            <textarea id="form-notas" rows="2" placeholder="Ej: 1/6, Festivo trabajado, Jornada ordinaria..."
+            <textarea id="form-notas" rows="2" placeholder=""
               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500"></textarea>
           </div>
 
@@ -637,7 +637,7 @@
     function loadData(showToastSync = false) {
       const syncIcon = document.getElementById('sync-icon');
       syncIcon.classList.add('animate-spin');
-      startProgress(showToastSync ? 'Sincronizando con Google Sheets...' : 'Cargando permisos...');
+      startProgress(showToastSync ? 'Sincronizando permisos...' : 'Cargando permisos...');
 
       const handleSuccess = (res) => {
         syncIcon.classList.remove('animate-spin');
