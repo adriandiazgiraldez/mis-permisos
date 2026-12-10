@@ -1201,13 +1201,33 @@
       const isEditing = !!document.getElementById('form-id').value;
       if (!isEditing) {
         if (tipo.toLowerCase().includes('curso')) {
-          document.getElementById('form-dias').value = 7;
-        } else if (Number(document.getElementById('form-dias').value) === 7) {
+          applyCursoDefaultHours();
+        } else if ([6, 7].includes(Number(document.getElementById('form-dias').value))) {
           document.getElementById('form-dias').value = 1;
         }
       }
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
+    }
+
+    function applyCursoDefaultHours() {
+      const isEditing = !!document.getElementById('form-id').value;
+      const tipo = document.getElementById('form-tipo').value || '';
+      if (isEditing || !tipo.toLowerCase().includes('curso')) return;
+
+      const dateVal = document.getElementById('form-fecha').value;
+      let isSummer = false;
+      if (dateVal) {
+        const [, m] = dateVal.split('-').map(Number);
+        if (m >= 6 && m <= 9) isSummer = true;
+      }
+
+      if (isSummer) {
+        document.getElementById('form-dias').value = 6;
+        showToast('Horario de verano (1 jun - 30 sep): jornada completa de 6 horas en vez de 7h.', 'info');
+      } else {
+        document.getElementById('form-dias').value = 7;
+      }
     }
 
     function checkProrrogaAsuntosPropios() {
@@ -1298,6 +1318,7 @@
       const dt = new Date(y, m - 1, d);
       const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       document.getElementById('form-dia').value = days[dt.getDay()];
+      applyCursoDefaultHours();
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
     }
