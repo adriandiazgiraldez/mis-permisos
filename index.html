@@ -795,6 +795,7 @@
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition config-row';
       const isFestivo = tipo.toLowerCase().includes('festivo');
+      const isCurso = tipo.toLowerCase().includes('curso') || unidad === 'horas';
       
       tr.innerHTML = `
         <td class="px-4 py-2.5 align-top">
@@ -802,6 +803,9 @@
             oninput="handleConfigTipoChange(this)"
             class="cfg-tipo w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
           <div class="festivos-container mt-2 space-y-1.5 ${isFestivo ? '' : 'hidden'}"></div>
+          <div class="curso-eq-container mt-1.5 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200/80 rounded-lg px-2.5 py-1 ${isCurso ? '' : 'hidden'}">
+            Equivalencia (1 día = 7h): <strong class="curso-eq-text">${formatHorasEquivalencia(cupo)}</strong>
+          </div>
         </td>
         <td class="px-4 py-2.5 text-center align-top">
           <input type="number" step="any" min="0" value="${Number(cupo) || 0}" required
@@ -844,10 +848,15 @@
 
     function handleConfigCupoChange(input) {
       const row = input.closest('tr');
-      const isFestivo = row.querySelector('.cfg-tipo').value.toLowerCase().includes('festivo');
+      const tipoVal = row.querySelector('.cfg-tipo').value.toLowerCase();
+      const isFestivo = tipoVal.includes('festivo');
       if (isFestivo) {
         const container = row.querySelector('.festivos-container');
         renderFestivosInputs(container, parseInt(input.value) || 0);
+      }
+      const eqText = row.querySelector('.curso-eq-text');
+      if (eqText) {
+        eqText.textContent = formatHorasEquivalencia(input.value);
       }
     }
 
@@ -991,6 +1000,13 @@
       return { stats, webtimePending };
     }
 
+    function formatHorasEquivalencia(horas) {
+      const h = Number(horas) || 0;
+      const dias = Math.floor(h / 7);
+      const resto = Number((h - dias * 7).toFixed(2));
+      return `${dias} ${dias === 1 ? 'día' : 'días'} y ${resto}h`;
+    }
+
     function renderDashboard() {
       const year = state.selectedYear;
       document.getElementById('dash-year-badge').textContent = year;
@@ -1039,7 +1055,18 @@
               </span>
             </td>
           `;
-          if (tbodyHours) tbodyHours.appendChild(tr);
+          if (tbodyHours) {
+            tbodyHours.appendChild(tr);
+            const eqRow = document.createElement('tr');
+            eqRow.className = 'bg-blue-50/40 text-xs text-blue-800';
+            eqRow.innerHTML = `
+              <td class="px-4 py-2 font-medium">Equivalencia (1 día = 7h)</td>
+              <td class="px-3 py-2 text-center font-semibold">${formatHorasEquivalencia(s.total)}</td>
+              <td class="px-3 py-2 text-center font-semibold">${formatHorasEquivalencia(s.consumidos)}</td>
+              <td class="px-4 py-2 text-center font-bold text-emerald-700">${formatHorasEquivalencia(s.disponibles)}</td>
+            `;
+            tbodyHours.appendChild(eqRow);
+          }
         } else {
           sumTotalDias += s.total;
           sumConsumidosDias += s.consumidos;
@@ -1170,6 +1197,14 @@
           btn.className = 'tipo-pill px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition';
         }
       });
+      const isEditing = !!document.getElementById('form-id').value;
+      if (!isEditing) {
+        if (tipo.toLowerCase().includes('curso')) {
+          document.getElementById('form-dias').value = 7;
+        } else if (Number(document.getElementById('form-dias').value) === 7) {
+          document.getElementById('form-dias').value = 1;
+        }
+      }
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
     }
