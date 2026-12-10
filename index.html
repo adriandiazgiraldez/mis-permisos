@@ -532,15 +532,25 @@
     // COMUNICACIÓN API
     // ==========================================
     async function fetchApiPost(bodyObj) {
-      const response = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(bodyObj)
-      });
-      const json = await response.json();
-      if (json.success === false) throw new Error(json.error || 'Error en el servidor');
-      return json;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj),
+          signal: controller.signal
+        });
+        const json = await response.json();
+        if (json.success === false) throw new Error(json.error || 'Error en el servidor');
+        return json;
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('Tiempo de espera agotado al conectar con Google Sheets.');
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     async function fetchApiGet() {
