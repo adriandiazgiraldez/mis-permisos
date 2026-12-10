@@ -1004,7 +1004,8 @@
       const h = Number(horas) || 0;
       const dias = Math.floor(h / 7);
       const resto = Number((h - dias * 7).toFixed(2));
-      return `${dias} ${dias === 1 ? 'día' : 'días'} y ${resto}h`;
+      const diasTxt = `${dias} ${dias === 1 ? 'día' : 'días'}`;
+      return resto === 0 ? diasTxt : `${diasTxt} y ${resto}h`;
     }
 
     function renderDashboard() {
