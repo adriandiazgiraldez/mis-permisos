@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mis Permisos | BSMHuelva</title>
+  <title>Mi BSMH - Gestión de Permisos</title>
 
   <!-- Favicon estándar para navegadores web -->
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png" />
@@ -1008,25 +1008,42 @@
       const tbody = document.getElementById('config-table-body');
       tbody.innerHTML = '';
 
+      const baseSystemTypes = ['asuntos propios', 'vacaciones', 'conciliación familiar', 'conciliacion familiar', 'festivos', 'festivo', 'cursos de formación', 'cursos de formacion'];
       list.forEach((item, index) => {
-        tbody.appendChild(createConfigRow(item.tipo, item.cupo, item.unidad, index, item.festivosFechas || []));
+        const isCustom = !baseSystemTypes.includes(String(item.tipo || '').trim().toLowerCase());
+        tbody.appendChild(createConfigRow(item.tipo, item.cupo, item.unidad, index, item.festivosFechas || [], isCustom));
       });
     }
 
-    function createConfigRow(tipo = '', cupo = 0, unidad = 'días', index = 0, festivosFechas = []) {
+    function createConfigRow(tipo = '', cupo = 0, unidad = 'días', index = 0, festivosFechas = [], isCustom = false) {
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition config-row';
       const isFestivo = tipo.toLowerCase().includes('festivo');
       const isCurso = tipo.toLowerCase().includes('curso');
       const fixedUnidad = isCurso ? 'horas' : 'días';
+      const effectiveUnidad = isCustom ? (unidad || 'días').toLowerCase() : fixedUnidad;
+      const showEquivalencia = effectiveUnidad === 'horas' || isCurso;
       
+      const unidadCellHtml = isCustom ? `
+        <select onchange="handleConfigCustomUnidadChange(this)"
+          class="cfg-unidad bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-bsmh-500 shadow-sm cursor-pointer">
+          <option value="días" ${effectiveUnidad === 'días' ? 'selected' : ''}>Días</option>
+          <option value="horas" ${effectiveUnidad === 'horas' ? 'selected' : ''}>Horas</option>
+        </select>
+      ` : `
+        <input type="hidden" class="cfg-unidad" value="${fixedUnidad}" />
+        <span class="cfg-unidad-badge inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold ${isCurso ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
+          ${isCurso ? 'Horas' : 'Días'}
+        </span>
+      `;
+
       tr.innerHTML = `
         <td class="px-4 py-2.5 align-top">
           <input type="text" value="${escapeHtml(tipo)}" required placeholder="Nombre del permiso"
             oninput="handleConfigTipoChange(this)"
             class="cfg-tipo w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
           <div class="festivos-container mt-2 space-y-1.5 ${isFestivo ? '' : 'hidden'}"></div>
-          <div class="curso-eq-container mt-1.5 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200/80 rounded-lg px-2.5 py-1 ${isCurso ? '' : 'hidden'}">
+          <div class="curso-eq-container mt-1.5 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200/80 rounded-lg px-2.5 py-1 ${showEquivalencia ? '' : 'hidden'}">
             Equivalencia (1 día = 7h): <strong class="curso-eq-text">${formatHorasEquivalencia(cupo)}</strong>
           </div>
         </td>
@@ -1036,10 +1053,7 @@
             class="cfg-cupo w-24 text-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
         </td>
         <td class="px-4 py-2.5 text-center align-middle">
-          <input type="hidden" class="cfg-unidad" value="${fixedUnidad}" />
-          <span class="cfg-unidad-badge inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold ${isCurso ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
-            ${isCurso ? 'Horas' : 'Días'}
-          </span>
+          ${unidadCellHtml}
         </td>
         <td class="px-4 py-2.5 text-right align-top">
           <button type="button" onclick="this.closest('tr').remove()" title="Eliminar este tipo de permiso"
@@ -1137,7 +1151,22 @@
 
     function addNewConfigRow() {
       const tbody = document.getElementById('config-table-body');
-      tbody.appendChild(createConfigRow('Nuevo Permiso', 0, 'días'));
+      tbody.appendChild(createConfigRow('Nuevo Permiso', 0, 'días', 0, [], true));
+    }
+
+    function handleConfigCustomUnidadChange(selectEl) {
+      const row = selectEl.closest('tr');
+      const eqContainer = row.querySelector('.curso-eq-container');
+      const cupoVal = row.querySelector('.cfg-cupo') ? row.querySelector('.cfg-cupo').value : 0;
+      if (eqContainer) {
+        if (selectEl.value === 'horas') {
+          eqContainer.classList.remove('hidden');
+          const eqText = row.querySelector('.curso-eq-text');
+          if (eqText) eqText.textContent = formatHorasEquivalencia(cupoVal);
+        } else {
+          eqContainer.classList.add('hidden');
+        }
+      }
     }
 
     function saveCurrentConfig() {
