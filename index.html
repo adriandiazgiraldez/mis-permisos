@@ -1686,14 +1686,25 @@
       let rowsHtml = '';
       desquites.forEach(r => {
         const isCR = String(r.tipo).toLowerCase().includes('cruz roja');
+        const isTramo1 = (r.notas || '').includes('(1/2)');
+        const isTramo2 = (r.notas || '').includes('(2/2)');
+        const tramoTxt = isTramo1 ? '1/2' : (isTramo2 ? '2/2' : '');
+
         rowsHtml += `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
             <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
             <td class="px-4 py-3">
-              <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isCR ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">
-                ${escapeHtml(r.tipo)}
-              </span>
+              <div class="flex items-center justify-between gap-2 min-w-[210px] max-w-[230px]">
+                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isCR ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">
+                  ${escapeHtml(r.tipo)}
+                </span>
+                ${tramoTxt ? `
+                  <span class="inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded-full text-xs font-black bg-rose-600 text-white shadow-sm border border-rose-700 shrink-0">
+                    ${tramoTxt}
+                  </span>
+                ` : '<span class="inline-block min-w-[36px]"></span>'}
+              </div>
             </td>
             <td class="px-3 py-3 text-center font-bold text-slate-800">${r.dias}</td>
             <td class="px-4 py-3 text-slate-600 max-w-[280px] text-xs">
@@ -1714,8 +1725,8 @@
           </tr>
         `;
 
-        // Si este registro es (1/2) y su (2/2) sigue pendiente, mostrar fila de aviso inmediatamente debajo
-        if (isCR && (r.notas || '').includes('(1/2)')) {
+        // Si este registro es (1/2) y su (2/2) sigue pendiente, mostrar fila de aviso con el mismo ancho y alineación exacta
+        if (isCR && isTramo1) {
           const match = (r.notas || '').match(/por el ([^.]+)\./i);
           const evDate = match ? match[1].trim() : 'concierto';
           if (pendingMap[evDate] && !pendingMap[evDate].has2) {
@@ -1727,9 +1738,14 @@
                 </td>
                 <td class="px-4 py-2.5 text-amber-700 text-xs">—</td>
                 <td class="px-4 py-2.5">
-                  <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                    Desquites (Cruz Roja 2/2)
-                  </span>
+                  <div class="flex items-center justify-between gap-2 min-w-[210px] max-w-[230px]">
+                    <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                      Desquites (Cruz Roja)
+                    </span>
+                    <span class="inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded-full text-xs font-black bg-amber-500 text-white shadow-sm border border-amber-600 shrink-0">
+                      2/2
+                    </span>
+                  </div>
                 </td>
                 <td class="px-3 py-2.5 text-center font-bold text-amber-700 text-xs">1</td>
                 <td class="px-4 py-2.5 text-amber-800 text-xs italic">
