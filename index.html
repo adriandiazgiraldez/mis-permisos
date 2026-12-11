@@ -1470,9 +1470,22 @@
 
         if (pending) {
           if (pending.iso) document.getElementById('form-cruzroja-evento-fecha').value = pending.iso;
+          if (pending.fecha1) {
+            const c1 = document.getElementById('form-cruzroja-fecha-1');
+            if (c1) {
+              c1.value = pending.fecha1;
+              c1.readOnly = true;
+              c1.classList.add('bg-slate-100', 'cursor-not-allowed');
+            }
+          }
           setCruzRojaTramo('2/2');
           showToast(`Tienes el día (2/2) pendiente de: ${pending.evDate}`, 'info');
         } else {
+          const c1 = document.getElementById('form-cruzroja-fecha-1');
+          if (c1) {
+            c1.readOnly = false;
+            c1.classList.remove('bg-slate-100', 'cursor-not-allowed');
+          }
           setCruzRojaTramo(document.getElementById('form-cruzroja-tramo').value || '1/2');
         }
       } else {
@@ -1586,10 +1599,11 @@
 
       for (const [evDate, val] of Object.entries(pendingMap)) {
         if (val.has1 && !val.has2) {
-          // Intentar extraer fecha ISO del texto ej: "Martes 07/04/2026"
           const dateMatch = evDate.match(/(\d{2})\/(\d{2})\/(\d{4})/);
           const iso = dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : '';
-          return { evDate, iso };
+          const rec1 = crRecords.find(r => (r.notas || '').includes(evDate) && (r.notas || '').includes('(1/2)'));
+          const fecha1 = rec1 ? rec1.fecha : '';
+          return { evDate, iso, fecha1 };
         }
       }
       return null;
@@ -1603,6 +1617,8 @@
     function compensarSegundoDiaCruzRoja(evDateStr) {
       openNewPermiso();
       selectTipoPermiso('Desquites');
+
+      const pending = getPendingCruzRoja();
       setDesquiteModalidad('Cruz Roja');
 
       const dateMatch = evDateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -1610,6 +1626,16 @@
       if (iso) {
         document.getElementById('form-cruzroja-evento-fecha').value = iso;
       }
+
+      if (pending && pending.fecha1) {
+        const c1 = document.getElementById('form-cruzroja-fecha-1');
+        if (c1) {
+          c1.value = pending.fecha1;
+          c1.readOnly = true;
+          c1.classList.add('bg-slate-100', 'cursor-not-allowed');
+        }
+      }
+
       setCruzRojaTramo('2/2');
       showToast('Compensando el segundo día (2/2) pendiente', 'info');
     }
@@ -1840,9 +1866,15 @@
       const crDate1 = document.getElementById('form-cruzroja-fecha-1');
       const crDate2 = document.getElementById('form-cruzroja-fecha-2');
       const crEv = document.getElementById('form-cruzroja-evento-fecha');
-      if (crDate1) crDate1.value = todayISO;
+      const pending = getPendingCruzRoja();
+      if (crDate1) {
+        crDate1.value = (pending && pending.fecha1) ? pending.fecha1 : todayISO;
+        crDate1.readOnly = !!(pending && pending.fecha1);
+        if (pending && pending.fecha1) crDate1.classList.add('bg-slate-100', 'cursor-not-allowed');
+        else crDate1.classList.remove('bg-slate-100', 'cursor-not-allowed');
+      }
       if (crDate2) crDate2.value = '';
-      if (crEv) crEv.value = '';
+      if (crEv) crEv.value = (pending && pending.iso) ? pending.iso : '';
 
       setWebtime('NO');
       onDateChange();
