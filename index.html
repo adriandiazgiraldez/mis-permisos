@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi BSMH - Gestión de Permisos</title>
+  <title>Mis Permisos | BSMHuelva</title>
 
   <!-- Favicon estándar para navegadores web -->
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png" />
@@ -536,7 +536,7 @@
               <tr>
                 <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
                 <th class="px-4 py-3 font-semibold text-center w-36">Cupo Asignado</th>
-                <th class="px-4 py-3 font-semibold text-center w-32">Unidad</th>
+                <th class="px-4 py-3 font-semibold text-center w-28">Unidad</th>
                 <th class="px-4 py-3 font-semibold text-right w-20">Acción</th>
               </tr>
             </thead>
@@ -744,9 +744,7 @@
       { tipo: 'Conciliación Familiar', cupo: 2, unidad: 'días' },
       { tipo: 'Actos Voluntarios', cupo: 32, unidad: 'días' },
       { tipo: 'Festivo', cupo: 2, unidad: 'días' },
-      { tipo: 'Cursos de formación', cupo: 20, unidad: 'horas' },
-      { tipo: 'Desquites', cupo: 0, unidad: 'días' },
-      { tipo: 'Desquites (Cruz Roja)', cupo: 0, unidad: 'días' }
+      { tipo: 'Cursos de formación', cupo: 20, unidad: 'horas' }
     ];
 
     let state = {
@@ -1004,7 +1002,8 @@
     function loadConfigForSelectedYear() {
       const year = Number(document.getElementById('config-year-select').value);
       state.configSelectedYear = year;
-      const list = getActiveConfigForYear(year);
+      // Excluir desquites de la configuración de cupos
+      const list = getActiveConfigForYear(year).filter(item => !String(item.tipo).toLowerCase().includes('desquite'));
 
       const tbody = document.getElementById('config-table-body');
       tbody.innerHTML = '';
@@ -1018,7 +1017,8 @@
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition config-row';
       const isFestivo = tipo.toLowerCase().includes('festivo');
-      const isCurso = tipo.toLowerCase().includes('curso') || unidad === 'horas';
+      const isCurso = tipo.toLowerCase().includes('curso');
+      const fixedUnidad = isCurso ? 'horas' : 'días';
       
       tr.innerHTML = `
         <td class="px-4 py-2.5 align-top">
@@ -1035,11 +1035,11 @@
             oninput="handleConfigCupoChange(this)"
             class="cfg-cupo w-24 text-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-bsmh-500" />
         </td>
-        <td class="px-4 py-2.5 text-center align-top">
-          <select class="cfg-unidad bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold">
-            <option value="días" ${unidad === 'días' ? 'selected' : ''}>Días</option>
-            <option value="horas" ${unidad === 'horas' ? 'selected' : ''}>Horas</option>
-          </select>
+        <td class="px-4 py-2.5 text-center align-middle">
+          <input type="hidden" class="cfg-unidad" value="${fixedUnidad}" />
+          <span class="cfg-unidad-badge inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold ${isCurso ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
+            ${isCurso ? 'Horas' : 'Días'}
+          </span>
         </td>
         <td class="px-4 py-2.5 text-right align-top">
           <button type="button" onclick="this.closest('tr').remove()" title="Eliminar este tipo de permiso"
@@ -1057,8 +1057,25 @@
 
     function handleConfigTipoChange(input) {
       const row = input.closest('tr');
-      const isFestivo = input.value.toLowerCase().includes('festivo');
+      const val = input.value.toLowerCase();
+      const isFestivo = val.includes('festivo');
+      const isCurso = val.includes('curso');
       const container = row.querySelector('.festivos-container');
+      const eqContainer = row.querySelector('.curso-eq-container');
+      const unidadHidden = row.querySelector('.cfg-unidad');
+      const unidadBadge = row.querySelector('.cfg-unidad-badge');
+
+      if (unidadHidden && unidadBadge) {
+        unidadHidden.value = isCurso ? 'horas' : 'días';
+        unidadBadge.textContent = isCurso ? 'Horas' : 'Días';
+        unidadBadge.className = `cfg-unidad-badge inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold ${isCurso ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}`;
+      }
+
+      if (eqContainer) {
+        if (isCurso) eqContainer.classList.remove('hidden');
+        else eqContainer.classList.add('hidden');
+      }
+
       if (isFestivo) {
         container.classList.remove('hidden');
         const cupo = parseInt(row.querySelector('.cfg-cupo').value) || 0;
