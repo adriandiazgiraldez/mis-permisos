@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mis Permisos | BSMHuelva</title>
+  <title>Mi BSMH - Gestión de Permisos</title>
 
   <!-- Favicon estándar para navegadores web -->
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png" />
@@ -590,7 +590,21 @@
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
               <tr>
-                <th class="px-4 py-3 font-semibold">Fecha Disfrutada</th>
+                <th class="px-4 py-3 font-semibold">
+                  <div class="flex items-center gap-1.5">
+                    <span>Fecha Disfrutada</span>
+                    <div class="inline-flex items-center bg-slate-200/70 rounded-md p-0.5">
+                      <button type="button" onclick="setDesquitesSortOrder('asc')" id="sort-desquites-asc" title="Menor a mayor (más antiguos primero)"
+                        class="p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
+                      </button>
+                      <button type="button" onclick="setDesquitesSortOrder('desc')" id="sort-desquites-desc" title="Mayor a menor (más recientes primero)"
+                        class="p-0.5 rounded transition text-slate-500 hover:text-slate-900">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </th>
                 <th class="px-4 py-3 font-semibold">Día</th>
                 <th class="px-4 py-3 font-semibold">Modalidad</th>
                 <th class="px-3 py-3 text-center font-semibold">Días</th>
@@ -743,6 +757,7 @@
       configSelectedYear: new Date().getFullYear(),
       historyYearFilter: new Date().getFullYear(),
       historySortOrder: 'desc',
+      desquitesSortOrder: 'asc',
       chartInstance: null,
       horasChartInstance: null
     };
@@ -1655,14 +1670,42 @@
       setCruzRojaTramo('2/2');
     }
 
+    function setDesquitesSortOrder(order) {
+      state.desquitesSortOrder = order;
+      renderDesquitesView();
+    }
+
     function renderDesquitesView() {
       const year = state.selectedYear;
       const titleYear = document.getElementById('desquites-year-title');
       if (titleYear) titleYear.textContent = year;
 
+      // Actualizar estilo visual de los botones de flechas
+      const btnAsc = document.getElementById('sort-desquites-asc');
+      const btnDesc = document.getElementById('sort-desquites-desc');
+      if (btnAsc && btnDesc) {
+        if (state.desquitesSortOrder === 'asc') {
+          btnAsc.className = 'p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm';
+          btnDesc.className = 'p-0.5 rounded transition text-slate-500 hover:text-slate-900';
+        } else {
+          btnDesc.className = 'p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm';
+          btnAsc.className = 'p-0.5 rounded transition text-slate-500 hover:text-slate-900';
+        }
+      }
+
       const desquites = state.records.filter(r => {
         const t = String(r.tipo || '').toLowerCase();
         return r.anio === year && (t === 'desquites' || t.includes('cruz roja'));
+      });
+
+      // Ordenar por fecha disfrutada según selección (ascendente por defecto)
+      desquites.sort((a, b) => {
+        if (a.fecha !== b.fecha) {
+          return state.desquitesSortOrder === 'asc'
+            ? a.fecha.localeCompare(b.fecha)
+            : b.fecha.localeCompare(a.fecha);
+        }
+        return state.desquitesSortOrder === 'asc' ? a.id - b.id : b.id - a.id;
       });
 
       let norm = 0, cr = 0;
