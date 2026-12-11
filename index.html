@@ -368,7 +368,23 @@
             </select>
           </div>
 
-          <!-- Selector Desquites Cruz Roja (visible al elegir Desquites Cruz Roja) -->
+          <!-- Selector de modalidad de Desquite (Deslizador Normal vs Cruz Roja) -->
+          <div id="desquite-modalidad-wrapper" class="hidden p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+            <label class="block text-xs font-bold text-slate-700">Modalidad de Desquite</label>
+            <!-- Deslizador / Switcher -->
+            <div class="grid grid-cols-2 p-1 bg-slate-200/80 rounded-xl font-semibold text-xs text-slate-600">
+              <button type="button" id="btn-modalidad-normal" onclick="setDesquiteModalidad('Normal')"
+                class="py-2 rounded-lg transition font-bold bg-white text-indigo-700 shadow-sm">
+                Desquite Normal (1 día)
+              </button>
+              <button type="button" id="btn-modalidad-cr" onclick="setDesquiteModalidad('Cruz Roja')"
+                class="py-2 rounded-lg transition font-bold text-slate-600 hover:text-slate-900">
+                Cruz Roja (2 días)
+              </button>
+            </div>
+          </div>
+
+          <!-- Selector Desquites Cruz Roja (visible al elegir Cruz Roja) -->
           <div id="cruzroja-compensar-wrapper" class="hidden p-3.5 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-rose-900">Configuración Desquite Cruz Roja (2 Días)</span>
@@ -1388,16 +1404,19 @@
       });
 
       const isEditing = !!document.getElementById('form-id').value;
-      const isCruzRoja = tipo.toLowerCase().includes('cruz roja');
+      const isDesquite = tipo.toLowerCase().includes('desquite');
+      const modWrapper = document.getElementById('desquite-modalidad-wrapper');
       const crWrapper = document.getElementById('cruzroja-compensar-wrapper');
 
-      if (crWrapper) {
-        if (isCruzRoja) {
-          crWrapper.classList.remove('hidden');
-          setCruzRojaTramo(document.getElementById('form-cruzroja-tramo').value || '1/2');
-          if (!isEditing) document.getElementById('form-dias').value = 1;
+      if (modWrapper) {
+        if (isDesquite) {
+          modWrapper.classList.remove('hidden');
+          // Si estamos editando o ya era Cruz Roja, mantenerla; si no, Normal por defecto
+          const currentMod = tipo.toLowerCase().includes('cruz roja') ? 'Cruz Roja' : 'Normal';
+          setDesquiteModalidad(currentMod, false);
         } else {
-          crWrapper.classList.add('hidden');
+          modWrapper.classList.add('hidden');
+          if (crWrapper) crWrapper.classList.add('hidden');
         }
       }
 
@@ -1410,6 +1429,31 @@
       }
       updateFestivoCompensarOptions();
       checkProrrogaAsuntosPropios();
+      updateFormAvailability();
+    }
+
+    function setDesquiteModalidad(modalidad, updateNotes = true) {
+      const btnNorm = document.getElementById('btn-modalidad-normal');
+      const btnCR = document.getElementById('btn-modalidad-cr');
+      const crWrapper = document.getElementById('cruzroja-compensar-wrapper');
+      const inputTipo = document.getElementById('form-tipo');
+
+      if (modalidad === 'Cruz Roja') {
+        inputTipo.value = 'Desquites (Cruz Roja)';
+        btnCR.className = 'py-2 rounded-lg transition font-bold bg-rose-600 text-white shadow-sm';
+        btnNorm.className = 'py-2 rounded-lg transition font-bold text-slate-600 hover:text-slate-900';
+        if (crWrapper) crWrapper.classList.remove('hidden');
+        setCruzRojaTramo(document.getElementById('form-cruzroja-tramo').value || '1/2');
+      } else {
+        inputTipo.value = 'Desquites';
+        btnNorm.className = 'py-2 rounded-lg transition font-bold bg-white text-indigo-700 shadow-sm';
+        btnCR.className = 'py-2 rounded-lg transition font-bold text-slate-600 hover:text-slate-900';
+        if (crWrapper) crWrapper.classList.add('hidden');
+        if (updateNotes) {
+          const notasEl = document.getElementById('form-notas');
+          if (notasEl.value.includes('Cruz Roja')) notasEl.value = '';
+        }
+      }
       updateFormAvailability();
     }
 
@@ -1668,7 +1712,11 @@
       document.getElementById('form-fecha-webtime').value = rec.fechaWebtime || '';
 
       initFormPills();
-      selectTipoPermiso(rec.tipo);
+      const baseTipo = rec.tipo.toLowerCase().includes('desquite') ? 'Desquites' : rec.tipo;
+      selectTipoPermiso(baseTipo);
+      if (rec.tipo.toLowerCase().includes('cruz roja')) {
+        setDesquiteModalidad('Cruz Roja', false);
+      }
       switchView('registrar');
     }
 
