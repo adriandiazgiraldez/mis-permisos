@@ -1200,8 +1200,9 @@
       });
 
       let webtimePending = 0;
+      const crEventsSet = new Set();
+
       state.records.filter(r => r.anio === year).forEach(r => {
-        // Normalizar vacaciones si el registro antiguo tiene colectivas/individuales
         let recordTipo = r.tipo;
         if (!stats[recordTipo] && recordTipo.toLowerCase().startsWith('vacaciones') && stats['Vacaciones']) {
           recordTipo = 'Vacaciones';
@@ -1214,7 +1215,28 @@
 
         stats[recordTipo].consumidos += Number(r.dias) || 0;
         if (r.webtime !== 'SI') webtimePending++;
+
+        // Detectar cada concierto/evento único de Cruz Roja
+        if (String(r.tipo).toLowerCase().includes('cruz roja')) {
+          const match = (r.notas || '').match(/por el ([^.]+)\./i);
+          const evKey = match ? match[1].trim().toLowerCase() : String(r.id);
+          crEventsSet.add(evKey);
+        }
       });
+
+      // Cálculo dinámico para Desquites de Cruz Roja: Cada concierto otorga 2 días en TOTAL
+      const crKey = Object.keys(stats).find(k => k.toLowerCase().includes('cruz roja'));
+      if (crKey) {
+        const totalGanadoCR = crEventsSet.size * 2;
+        // El total es el asignado por los conciertos generados (o lo consumido si fuera mayor)
+        stats[crKey].total = Math.max(totalGanadoCR, stats[crKey].consumidos);
+      }
+
+      // Cálculo para Desquites Normales: El total refleja los días compensados
+      const desqKey = Object.keys(stats).find(k => k.toLowerCase() === 'desquites');
+      if (desqKey && stats[desqKey].total === 0) {
+        stats[desqKey].total = stats[desqKey].consumidos;
+      }
 
       Object.keys(stats).forEach(t => {
         stats[t].consumidos = Number(stats[t].consumidos.toFixed(2));
@@ -1242,16 +1264,24 @@
 
       // Desquites en Dashboard
       let desqNorm = 0, desqCR = 0;
+      const crEventsDash = new Set();
       state.records.filter(r => r.anio === year).forEach(r => {
         const t = String(r.tipo || '').toLowerCase();
         if (t === 'desquites') desqNorm += Number(r.dias) || 0;
-        else if (t.includes('cruz roja')) desqCR += Number(r.dias) || 0;
+        else if (t.includes('cruz roja')) {
+          desqCR += Number(r.dias) || 0;
+          const match = (r.notas || '').match(/por el ([^.]+)\./i);
+          crEventsDash.add(match ? match[1].trim().toLowerCase() : String(r.id));
+        }
       });
+      const totalCRGanado = Math.max(crEventsDash.size * 2, desqCR);
+      const dispCR = Math.max(0, totalCRGanado - desqCR);
+
       const elDNorm = document.getElementById('kpi-desquites-normales');
       const elDCR = document.getElementById('kpi-desquites-cruzroja');
       const elDTot = document.getElementById('kpi-desquites-totales');
       if (elDNorm) elDNorm.textContent = desqNorm + ' días';
-      if (elDCR) elDCR.textContent = desqCR + ' días';
+      if (elDCR) elDCR.textContent = `${desqCR} de ${totalCRGanado} días${dispCR > 0 ? ` (${dispCR} disp.)` : ''}`;
       if (elDTot) elDTot.textContent = (desqNorm + desqCR) + ' días';
 
       let sumTotalDias = 0, sumConsumidosDias = 0, sumDisponiblesDias = 0;
