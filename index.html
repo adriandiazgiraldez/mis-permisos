@@ -2452,48 +2452,8 @@
       renderHistory();
     }
 
-    function getAvailableYearsList() {
-      const realCurrentYear = new Date().getFullYear();
-      const yearsSet = new Set([realCurrentYear]);
-      state.records.forEach(r => { if (r.anio) yearsSet.add(Number(r.anio)); });
-      Object.keys(state.configByYear).forEach(y => yearsSet.add(Number(y)));
-      return Array.from(yearsSet).sort((a, b) => b - a);
-    }
-
-    function stepHistoryYear(delta) {
-      const curYear = (state.historyYearFilter === 'ALL') ? new Date().getFullYear() : Number(state.historyYearFilter);
-      const nextYear = curYear + delta;
-      setHistoryYearFilter(nextYear);
-    }
-
-    function goToRealCurrentYear() {
-      const realYear = new Date().getFullYear();
-      setHistoryYearFilter(realYear);
-    }
-
-    function openYearSelectorModal() {
-      const years = getAvailableYearsList();
-      const container = document.getElementById('year-modal-list');
-      const curYear = (state.historyYearFilter === 'ALL') ? new Date().getFullYear() : Number(state.historyYearFilter);
-      
-      container.innerHTML = years.map(y => `
-        <button type="button" onclick="setHistoryYearFilter(${y}); closeYearSelectorModal();"
-          class="py-2.5 px-3 rounded-xl font-bold text-sm transition ${y === curYear ? 'bg-bsmh-600 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'}">
-          ${y}
-        </button>
-      `).join('');
-
-      document.getElementById('year-selector-modal').classList.remove('hidden');
-    }
-
-    function closeYearSelectorModal() {
-      document.getElementById('year-selector-modal').classList.add('hidden');
-    }
-
     function setHistoryYearFilter(yearVal) {
       state.historyYearFilter = yearVal;
-      const displayEl = document.getElementById('history-year-display');
-      if (displayEl) displayEl.textContent = yearVal;
       renderHistory();
     }
 
