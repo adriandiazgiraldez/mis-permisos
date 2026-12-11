@@ -1464,7 +1464,17 @@
         btnCR.className = 'py-2 rounded-lg transition font-bold bg-rose-600 text-white shadow-sm';
         btnNorm.className = 'py-2 rounded-lg transition font-bold text-slate-600 hover:text-slate-900';
         if (crWrapper) crWrapper.classList.remove('hidden');
-        setCruzRojaTramo(document.getElementById('form-cruzroja-tramo').value || '1/2');
+
+        const isEditing = !!document.getElementById('form-id').value;
+        const pending = (!isEditing) ? getPendingCruzRoja() : null;
+
+        if (pending) {
+          if (pending.iso) document.getElementById('form-cruzroja-evento-fecha').value = pending.iso;
+          setCruzRojaTramo('2/2');
+          showToast(`Tienes el día (2/2) pendiente de: ${pending.evDate}`, 'info');
+        } else {
+          setCruzRojaTramo(document.getElementById('form-cruzroja-tramo').value || '1/2');
+        }
       } else {
         inputTipo.value = 'Desquites';
         btnNorm.className = 'py-2 rounded-lg transition font-bold bg-white text-indigo-700 shadow-sm';
@@ -1563,9 +1573,45 @@
       });
     }
 
+    function getPendingCruzRoja() {
+      const crRecords = state.records.filter(r => String(r.tipo).toLowerCase().includes('cruz roja'));
+      const pendingMap = {};
+      crRecords.forEach(r => {
+        const match = (r.notas || '').match(/por el ([^.]+)\./i);
+        const evDate = match ? match[1].trim() : 'evento';
+        if (!pendingMap[evDate]) pendingMap[evDate] = { has1: false, has2: false, rawDate: '' };
+        if ((r.notas || '').includes('(1/2)')) { pendingMap[evDate].has1 = true; }
+        if ((r.notas || '').includes('(2/2)')) { pendingMap[evDate].has2 = true; }
+      });
+
+      for (const [evDate, val] of Object.entries(pendingMap)) {
+        if (val.has1 && !val.has2) {
+          // Intentar extraer fecha ISO del texto ej: "Martes 07/04/2026"
+          const dateMatch = evDate.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+          const iso = dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : '';
+          return { evDate, iso };
+        }
+      }
+      return null;
+    }
+
     function openNewPermisoDesquite() {
       openNewPermiso();
       selectTipoPermiso('Desquites');
+    }
+
+    function compensarSegundoDiaCruzRoja(evDateStr) {
+      openNewPermiso();
+      selectTipoPermiso('Desquites');
+      setDesquiteModalidad('Cruz Roja');
+
+      const dateMatch = evDateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      const iso = dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : '';
+      if (iso) {
+        document.getElementById('form-cruzroja-evento-fecha').value = iso;
+      }
+      setCruzRojaTramo('2/2');
+      showToast('Compensando el segundo día (2/2) pendiente', 'info');
     }
 
     function renderDesquitesView() {
@@ -1600,9 +1646,21 @@
         return;
       }
 
-      tbody.innerHTML = desquites.map(r => {
+      // Analizar si hay algún (1/2) de Cruz Roja cuyo (2/2) aún no se haya compensado
+      const crRecords = desquites.filter(r => String(r.tipo).toLowerCase().includes('cruz roja'));
+      const pendingMap = {};
+      crRecords.forEach(r => {
+        const match = (r.notas || '').match(/por el ([^.]+)\./i);
+        const evDate = match ? match[1].trim() : 'concierto';
+        if (!pendingMap[evDate]) pendingMap[evDate] = { has1: false, has2: false, r1: null };
+        if ((r.notas || '').includes('(1/2)')) { pendingMap[evDate].has1 = true; pendingMap[evDate].r1 = r; }
+        if ((r.notas || '').includes('(2/2)')) { pendingMap[evDate].has2 = true; }
+      });
+
+      let rowsHtml = '';
+      desquites.forEach(r => {
         const isCR = String(r.tipo).toLowerCase().includes('cruz roja');
-        return `
+        rowsHtml += `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
             <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
@@ -1629,7 +1687,44 @@
             </td>
           </tr>
         `;
-      }).join('');
+
+        // Si este registro es (1/2) y su (2/2) sigue pendiente, mostrar fila de aviso inmediatamente debajo
+        if (isCR && (r.notas || '').includes('(1/2)')) {
+          const match = (r.notas || '').match(/por el ([^.]+)\./i);
+          const evDate = match ? match[1].trim() : 'concierto';
+          if (pendingMap[evDate] && !pendingMap[evDate].has2) {
+            rowsHtml += `
+              <tr class="bg-amber-50/60 border-y border-amber-200/80 animate-fade">
+                <td class="px-4 py-2.5 font-bold text-amber-800 text-xs flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  Pendiente de solicitar
+                </td>
+                <td class="px-4 py-2.5 text-amber-700 text-xs">—</td>
+                <td class="px-4 py-2.5">
+                  <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                    Desquites (Cruz Roja 2/2)
+                  </span>
+                </td>
+                <td class="px-3 py-2.5 text-center font-bold text-amber-700 text-xs">1</td>
+                <td class="px-4 py-2.5 text-amber-800 text-xs italic">
+                  Falta compensar el segundo día del evento: <strong>${escapeHtml(evDate)}</strong>
+                </td>
+                <td class="px-3 py-2.5 text-center">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDIENTE</span>
+                </td>
+                <td class="px-4 py-2.5 text-right">
+                  <button type="button" onclick="compensarSegundoDiaCruzRoja('${escapeHtml(evDate)}')"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95 inline-flex items-center gap-1">
+                    <span>+ Compensar (2/2)</span>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }
+        }
+      });
+
+      tbody.innerHTML = rowsHtml;
     }
 
     function updateFestivoCompensarOptions() {
@@ -1894,6 +1989,24 @@
       e.preventDefault();
       const tipo = document.getElementById('form-tipo').value;
       if (!tipo) return showToast('Selecciona un Tipo de Permiso', 'error');
+
+      const isEditing = !!document.getElementById('form-id').value;
+      // Regla de seguridad Cruz Roja: no permitir abrir otro hasta no agotar el (2/2) anterior
+      if (!isEditing && tipo.toLowerCase().includes('cruz roja')) {
+        const pending = getPendingCruzRoja();
+        const evInput = document.getElementById('form-cruzroja-evento-fecha').value;
+        const tramo = document.getElementById('form-cruzroja-tramo').value;
+
+        if (pending) {
+          if (tramo === '1/2' || (pending.iso && evInput && pending.iso !== evInput)) {
+            alert(`⚠️ Debes agotar primero los 2 días del desquite anterior (${pending.evDate}).\n\nTienes pendiente solicitar la Casilla 2/2 antes de poder iniciar un nuevo desquite.`);
+            setCruzRojaTramo('2/2');
+            if (pending.iso) document.getElementById('form-cruzroja-evento-fecha').value = pending.iso;
+            updateCruzRojaNoteTemplate();
+            return;
+          }
+        }
+      }
 
       const payload = {
         id: document.getElementById('form-id').value || null,
