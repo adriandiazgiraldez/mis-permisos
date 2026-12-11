@@ -397,12 +397,33 @@
                   class="w-full bg-white border border-rose-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-rose-800 mb-1">Día a compensar *</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="btn-cr-1" onclick="setCruzRojaTramo('1/2')"
-                    class="py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition">Casilla 1/2</button>
-                  <button type="button" id="btn-cr-2" onclick="setCruzRojaTramo('2/2')"
-                    class="py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition">Casilla 2/2</button>
+                <label class="block text-[11px] font-semibold text-rose-800 mb-1">Días a compensar (Casillas 1/2 y 2/2) *</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <!-- Casilla 1/2 con calendario -->
+                  <div id="wrapper-cr-1" onclick="setCruzRojaTramo('1/2')"
+                    class="p-2 border-2 border-rose-600 bg-rose-50/50 rounded-xl cursor-pointer transition space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-rose-800 flex items-center gap-1">
+                        <span id="dot-cr-1" class="w-2 h-2 rounded-full bg-rose-600"></span> Casilla 1/2
+                      </span>
+                      <span id="badge-cr-1" class="text-[9px] uppercase font-extrabold bg-rose-600 text-white px-1.5 py-0.2 rounded">Activo</span>
+                    </div>
+                    <input type="date" id="form-cruzroja-fecha-1" onchange="onCruzRojaDateSelected('1/2', this.value)"
+                      class="w-full bg-white border border-rose-300 rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-rose-500 cursor-pointer" />
+                  </div>
+
+                  <!-- Casilla 2/2 con calendario -->
+                  <div id="wrapper-cr-2" onclick="setCruzRojaTramo('2/2')"
+                    class="p-2 border border-rose-200 bg-white rounded-xl cursor-pointer transition space-y-1 opacity-80 hover:opacity-100">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-rose-700 flex items-center gap-1">
+                        <span id="dot-cr-2" class="w-2 h-2 rounded-full bg-slate-300"></span> Casilla 2/2
+                      </span>
+                      <span id="badge-cr-2" class="text-[9px] uppercase font-extrabold bg-slate-200 text-slate-600 px-1.5 py-0.2 rounded hidden">Activo</span>
+                    </div>
+                    <input type="date" id="form-cruzroja-fecha-2" onchange="onCruzRojaDateSelected('2/2', this.value)"
+                      class="w-full bg-white border border-rose-300 rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-rose-500 cursor-pointer" />
+                  </div>
                 </div>
                 <input type="hidden" id="form-cruzroja-tramo" value="1/2" />
               </div>
@@ -1459,29 +1480,63 @@
 
     function setCruzRojaTramo(tramo) {
       document.getElementById('form-cruzroja-tramo').value = tramo;
-      const b1 = document.getElementById('btn-cr-1');
-      const b2 = document.getElementById('btn-cr-2');
-      if (b1 && b2) {
-        if (tramo === '1/2') {
-          b1.className = 'py-2 border border-rose-600 rounded-xl text-xs font-bold bg-rose-600 text-white transition';
-          b2.className = 'py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition';
-        } else {
-          b2.className = 'py-2 border border-rose-600 rounded-xl text-xs font-bold bg-rose-600 text-white transition';
-          b1.className = 'py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition';
+      const w1 = document.getElementById('wrapper-cr-1');
+      const w2 = document.getElementById('wrapper-cr-2');
+      const b1 = document.getElementById('badge-cr-1');
+      const b2 = document.getElementById('badge-cr-2');
+      const d1 = document.getElementById('dot-cr-1');
+      const d2 = document.getElementById('dot-cr-2');
+
+      const dateInput1 = document.getElementById('form-cruzroja-fecha-1');
+      const dateInput2 = document.getElementById('form-cruzroja-fecha-2');
+
+      if (tramo === '1/2') {
+        if (w1) w1.className = 'p-2 border-2 border-rose-600 bg-rose-50/60 rounded-xl cursor-pointer transition space-y-1 shadow-sm';
+        if (w2) w2.className = 'p-2 border border-rose-200 bg-white rounded-xl cursor-pointer transition space-y-1 opacity-70 hover:opacity-100';
+        if (b1) b1.classList.remove('hidden');
+        if (b2) b2.classList.add('hidden');
+        if (d1) d1.className = 'w-2 h-2 rounded-full bg-rose-600';
+        if (d2) d2.className = 'w-2 h-2 rounded-full bg-slate-300';
+
+        if (dateInput1 && dateInput1.value) {
+          document.getElementById('form-fecha').value = dateInput1.value;
+          onDateChange();
+        }
+      } else {
+        if (w2) w2.className = 'p-2 border-2 border-rose-600 bg-rose-50/60 rounded-xl cursor-pointer transition space-y-1 shadow-sm';
+        if (w1) w1.className = 'p-2 border border-rose-200 bg-white rounded-xl cursor-pointer transition space-y-1 opacity-70 hover:opacity-100';
+        if (b2) b2.classList.remove('hidden');
+        if (b1) b1.classList.add('hidden');
+        if (d2) d2.className = 'w-2 h-2 rounded-full bg-rose-600';
+        if (d1) d1.className = 'w-2 h-2 rounded-full bg-slate-300';
+
+        if (dateInput2 && dateInput2.value) {
+          document.getElementById('form-fecha').value = dateInput2.value;
+          onDateChange();
         }
       }
       updateCruzRojaNoteTemplate();
+    }
+
+    function onCruzRojaDateSelected(tramo, dateVal) {
+      document.getElementById('form-cruzroja-tramo').value = tramo;
+      if (dateVal) {
+        document.getElementById('form-fecha').value = dateVal;
+        onDateChange();
+      }
+      setCruzRojaTramo(tramo);
     }
 
     function updateCruzRojaNoteTemplate() {
       const tipo = document.getElementById('form-tipo').value || '';
       if (!tipo.toLowerCase().includes('cruz roja')) return;
 
-      const dateCompensa = document.getElementById('form-fecha').value;
-      const dateEvento = document.getElementById('form-cruzroja-evento-fecha').value;
       const tramo = document.getElementById('form-cruzroja-tramo').value || '1/2';
+      const inputCal = tramo === '1/2' ? document.getElementById('form-cruzroja-fecha-1') : document.getElementById('form-cruzroja-fecha-2');
+      const dateCompensa = (inputCal && inputCal.value) ? inputCal.value : document.getElementById('form-fecha').value;
+      const dateEvento = document.getElementById('form-cruzroja-evento-fecha').value;
 
-      const dCompensaStr = dateCompensa ? getDayNameFromDateStr(dateCompensa) : '(selecciona día a compensar)';
+      const dCompensaStr = dateCompensa ? getDayNameFromDateStr(dateCompensa) : '(selecciona día en Casilla ' + tramo + ')';
       const dEventoStr = dateEvento ? getDayNameFromDateStr(dateEvento) : '(selecciona fecha del concierto)';
 
       const plantilla = `Jornada ordinaria de mañana del ${dCompensaStr} por el ${dEventoStr}. Concierto de Cruz Roja en el Hospital (${tramo})`;
@@ -1686,6 +1741,14 @@
       document.getElementById('form-dias').value = 1;
       document.getElementById('form-notas').value = '';
       document.getElementById('form-fecha-webtime').value = '';
+      
+      const crDate1 = document.getElementById('form-cruzroja-fecha-1');
+      const crDate2 = document.getElementById('form-cruzroja-fecha-2');
+      const crEv = document.getElementById('form-cruzroja-evento-fecha');
+      if (crDate1) crDate1.value = todayISO;
+      if (crDate2) crDate2.value = '';
+      if (crEv) crEv.value = '';
+
       setWebtime('NO');
       onDateChange();
 
@@ -1716,6 +1779,17 @@
       selectTipoPermiso(baseTipo);
       if (rec.tipo.toLowerCase().includes('cruz roja')) {
         setDesquiteModalidad('Cruz Roja', false);
+        const is2 = (rec.notas || '').includes('(2/2)');
+        const tramo = is2 ? '2/2' : '1/2';
+        document.getElementById('form-cruzroja-tramo').value = tramo;
+        if (tramo === '1/2') {
+          const c1 = document.getElementById('form-cruzroja-fecha-1');
+          if (c1) c1.value = rec.fecha;
+        } else {
+          const c2 = document.getElementById('form-cruzroja-fecha-2');
+          if (c2) c2.value = rec.fecha;
+        }
+        setCruzRojaTramo(tramo);
       }
       switchView('registrar');
     }
