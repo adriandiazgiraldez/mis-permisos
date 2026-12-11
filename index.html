@@ -2071,6 +2071,18 @@
         }
       }
 
+      const isEditing = !!document.getElementById('form-id').value;
+      const isCR = tipo.toLowerCase().includes('cruz roja');
+      const date1 = document.getElementById('form-cruzroja-fecha-1') ? document.getElementById('form-cruzroja-fecha-1').value : '';
+      const date2 = document.getElementById('form-cruzroja-fecha-2') ? document.getElementById('form-cruzroja-fecha-2').value : '';
+      const evDate = document.getElementById('form-cruzroja-evento-fecha') ? document.getElementById('form-cruzroja-evento-fecha').value : '';
+
+      // Si es un alta nueva de Cruz Roja y se han seleccionado los 2 días a compensar, guardar ambos
+      if (!isEditing && isCR && date1 && date2) {
+        guardarAmbosDiasCruzRoja(date1, date2, evDate);
+        return;
+      }
+
       const payload = {
         id: document.getElementById('form-id').value || null,
         anio: Number(document.getElementById('form-anio').value),
@@ -2116,7 +2128,8 @@
           state.historyYearFilter = payload.anio;
           showToast(res.message || 'Guardado correctamente', 'success');
           renderDashboard();
-          switchView('historial');
+          if (tipo.toLowerCase().includes('desquite')) switchView('desquites');
+          else switchView('historial');
         });
       };
 
@@ -2131,6 +2144,105 @@
         google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).savePermiso(payload);
       } else {
         fetchApiPost({ action: 'save', payload }).then(onSuccess).catch(onError);
+      }
+    }
+
+    async function guardarAmbosDiasCruzRoja(fecha1, fecha2, fechaEvento) {
+      const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
+      const webtime = document.getElementById('form-webtime').value;
+      const fechaWebtime = document.getElementById('form-fecha-webtime').value;
+
+      const getDiaName = (iso) => {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        return days[new Date(y, m - 1, d).getDay()];
+      };
+
+      const dEvStr = fechaEvento ? getDayNameFromDateStr(fechaEvento) : '';
+      const nota1 = `Jornada ordinaria de ensayo del ${getDayNameFromDateStr(fecha1)} por el ${dEvStr}. Concierto de Cruz Roja en el Hospital (1/2)`;
+      const nota2 = `Jornada ordinaria de ensayo del ${getDayNameFromDateStr(fecha2)} por el ${dEvStr}. Concierto de Cruz Roja en el Hospital (2/2)`;
+
+      const payload1 = {
+        id: null,
+        anio: anio,
+        fecha: fecha1,
+        dia: getDiaName(fecha1),
+        tipo: 'Desquites (Cruz Roja)',
+        dias: 1,
+        webtime: webtime,
+        fechaWebtime: fechaWebtime,
+        notas: nota1
+      };
+
+      const payload2 = {
+        id: null,
+        anio: anio,
+        fecha: fecha2,
+        dia: getDiaName(fecha2),
+        tipo: 'Desquites (Cruz Roja)',
+        dias: 1,
+        webtime: webtime,
+        fechaWebtime: fechaWebtime,
+        notas: nota2
+      };
+
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Guardando ambos desquites...</span>';
+      startProgress('Guardando Día 1/2 y Día 2/2 de Cruz Roja...');
+
+      try {
+        let res1, res2;
+        if (isInsideGAS) {
+          res1 = await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).savePermiso(payload1);
+          });
+          res2 = await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).savePermiso(payload2);
+          });
+        } else {
+          res1 = await fetchApiPost({ action: 'save', payload: payload1 });
+          res2 = await fetchApiPost({ action: 'save', payload: payload2 });
+        }
+
+        finishProgress(() => {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Guardar Permiso</span>';
+
+          state.records.unshift({
+            id: Number(res2.id || Date.now() + 1),
+            fecha: payload2.fecha,
+            tipo: payload2.tipo,
+            dias: payload2.dias,
+            anio: payload2.anio,
+            notas: payload2.notas,
+            dia: payload2.dia,
+            webtime: payload2.webtime,
+            fechaWebtime: payload2.fechaWebtime
+          });
+
+          state.records.unshift({
+            id: Number(res1.id || Date.now()),
+            fecha: payload1.fecha,
+            tipo: payload1.tipo,
+            dias: payload1.dias,
+            anio: payload1.anio,
+            notas: payload1.notas,
+            dia: payload1.dia,
+            webtime: payload1.webtime,
+            fechaWebtime: payload1.fechaWebtime
+          });
+
+          showToast('¡Guardados con éxito ambos días (1/2 y 2/2) de Cruz Roja!', 'success');
+          renderDashboard();
+          switchView('desquites');
+        });
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Guardar Permiso</span>';
+        stopProgress();
+        showToast('Error al guardar los 2 desquites: ' + err.message, 'error');
       }
     }
 
