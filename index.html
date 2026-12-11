@@ -121,14 +121,6 @@
         Resumen y Gráfico
       </button>
 
-      <button onclick="openNewPermiso()" id="nav-registrar"
-        class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
-        <svg class="w-5 h-5 shrink-0 text-bsmh-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        Registrar Permiso
-      </button>
-
       <button onclick="switchView('historial')" id="nav-historial"
         class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
         <svg class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -157,22 +149,8 @@
         Configuración
       </button>
 
-      <!-- Selector de Año ubicado justo debajo de Configuración -->
-      <div class="mt-4 pt-4 border-t border-slate-200">
-        <label for="global-year-select" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2 px-1">
-          Año de consulta
-        </label>
-        <div class="relative">
-          <select id="global-year-select" onchange="onGlobalYearChange(this.value)"
-            class="w-full appearance-none bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-bsmh-500 shadow-sm cursor-pointer transition">
-          </select>
-          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
-      </div>
+      <!-- Input invisible para mantener compatibilidad con funciones existentes -->
+      <select id="global-year-select" class="hidden"></select>
     </nav>
   </aside>
 
@@ -666,11 +644,50 @@
           </select>
         </div>
 
-        <div id="year-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+        <!-- Contenedor oculto para no romper renderYearPills si se llama -->
+        <div id="year-filter-pills" class="hidden"></div>
       </div>
 
-      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
-        <span id="results-count">Mostrando 0 registros</span>
+      <!-- NAVEGADOR DE AÑO: Flechas < AÑO >, Modal al pulsar/doble clic y botón Año Actual -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 py-1">
+        <span id="results-count" class="text-xs text-slate-500 order-2 sm:order-1">Mostrando 0 registros</span>
+        
+        <div class="flex items-center gap-2 order-1 sm:order-2">
+          <!-- Control de Año: < 2026 > -->
+          <div class="flex items-center bg-white border border-slate-200/90 rounded-2xl shadow-sm px-1.5 py-1">
+            <!-- Botón Año Anterior (<) -->
+            <button type="button" onclick="stepHistoryYear(-1)" title="Año anterior"
+              class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <!-- Año actual con soporte para clic y doble clic para abrir ventana emergente -->
+            <button type="button" id="history-year-display" onclick="openYearSelectorModal()" ondblclick="openYearSelectorModal()"
+              title="Haz clic o doble clic para seleccionar otro año"
+              class="px-4 py-1 text-xl md:text-2xl font-black text-bsmh-600 tracking-tight hover:bg-slate-50 rounded-xl transition cursor-pointer select-none">
+              2026
+            </button>
+
+            <!-- Botón Año Siguiente (>) -->
+            <button type="button" onclick="stepHistoryYear(1)" title="Año siguiente"
+              class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Botón Volver al Año Actual -->
+          <button type="button" id="btn-reset-current-year" onclick="goToRealCurrentYear()" title="Volver al año actual"
+            class="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold shadow-sm flex items-center gap-1.5 transition active:scale-95">
+            <svg class="w-4 h-4 text-bsmh-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Año actual</span>
+          </button>
+        </div>
       </div>
 
       <div class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -711,6 +728,23 @@
     </section>
 
   </main>
+
+  <!-- VENTANA EMERGENTE PARA SELECCIONAR AÑO DIRECTAMENTE -->
+  <div id="year-selector-modal" class="fixed inset-0 z-[65] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xs p-5 space-y-4 animate-fade">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="font-bold text-slate-800 text-base">Seleccionar Año</h3>
+        <button type="button" onclick="closeYearSelectorModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="year-modal-list" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+      <button type="button" onclick="closeYearSelectorModal()"
+        class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+        Cerrar
+      </button>
+    </div>
+  </div>
 
   <!-- MODAL GLOBAL DE PROGRESO -->
   <div id="progress-overlay" class="fixed inset-0 z-[60] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity">
@@ -2418,8 +2452,48 @@
       renderHistory();
     }
 
+    function getAvailableYearsList() {
+      const realCurrentYear = new Date().getFullYear();
+      const yearsSet = new Set([realCurrentYear]);
+      state.records.forEach(r => { if (r.anio) yearsSet.add(Number(r.anio)); });
+      Object.keys(state.configByYear).forEach(y => yearsSet.add(Number(y)));
+      return Array.from(yearsSet).sort((a, b) => b - a);
+    }
+
+    function stepHistoryYear(delta) {
+      const curYear = (state.historyYearFilter === 'ALL') ? new Date().getFullYear() : Number(state.historyYearFilter);
+      const nextYear = curYear + delta;
+      setHistoryYearFilter(nextYear);
+    }
+
+    function goToRealCurrentYear() {
+      const realYear = new Date().getFullYear();
+      setHistoryYearFilter(realYear);
+    }
+
+    function openYearSelectorModal() {
+      const years = getAvailableYearsList();
+      const container = document.getElementById('year-modal-list');
+      const curYear = (state.historyYearFilter === 'ALL') ? new Date().getFullYear() : Number(state.historyYearFilter);
+      
+      container.innerHTML = years.map(y => `
+        <button type="button" onclick="setHistoryYearFilter(${y}); closeYearSelectorModal();"
+          class="py-2.5 px-3 rounded-xl font-bold text-sm transition ${y === curYear ? 'bg-bsmh-600 text-white shadow-sm' : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'}">
+          ${y}
+        </button>
+      `).join('');
+
+      document.getElementById('year-selector-modal').classList.remove('hidden');
+    }
+
+    function closeYearSelectorModal() {
+      document.getElementById('year-selector-modal').classList.add('hidden');
+    }
+
     function setHistoryYearFilter(yearVal) {
       state.historyYearFilter = yearVal;
+      const displayEl = document.getElementById('history-year-display');
+      if (displayEl) displayEl.textContent = yearVal;
       renderHistory();
     }
 
