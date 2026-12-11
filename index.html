@@ -2062,7 +2062,7 @@
 
         if (pending) {
           if (tramo === '1/2' || (pending.iso && evInput && pending.iso !== evInput)) {
-            alert(`⚠️ Debes agotar primero los 2 días del desquite anterior (${pending.evDate}).\n\nTienes pendiente solicitar la Casilla 2/2 antes de poder iniciar un nuevo desquite.`);
+            alert(`⚠️ Debes agotar primero los 2 días del desquite anterior (${pending.evDate}).\n\nTienes pendiente solicitar el Día 2/2 antes de poder iniciar un nuevo desquite.`);
             setCruzRojaTramo('2/2');
             if (pending.iso) document.getElementById('form-cruzroja-evento-fecha').value = pending.iso;
             updateCruzRojaNoteTemplate();
@@ -2071,7 +2071,6 @@
         }
       }
 
-      const isEditing = !!document.getElementById('form-id').value;
       const isCR = tipo.toLowerCase().includes('cruz roja');
       const date1 = document.getElementById('form-cruzroja-fecha-1') ? document.getElementById('form-cruzroja-fecha-1').value : '';
       const date2 = document.getElementById('form-cruzroja-fecha-2') ? document.getElementById('form-cruzroja-fecha-2').value : '';
