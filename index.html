@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi BSMH - Gestión de Permisos</title>
+  <title>Mis Permisos | BSMHuelva</title>
 
   <!-- Favicon estándar para navegadores web -->
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png" />
@@ -1949,10 +1949,10 @@
     }
 
     function applyCursoDefaultHours() {
-      const isEditing = !!document.getElementById('form-id').value;
       const tipo = document.getElementById('form-tipo').value || '';
-      if (isEditing || !tipo.toLowerCase().includes('curso')) return;
+      if (!tipo.toLowerCase().includes('curso')) return;
 
+      const isEditing = !!document.getElementById('form-id').value;
       const dateVal = document.getElementById('form-fecha').value;
       let isSummer = false;
       if (dateVal) {
@@ -1960,11 +1960,26 @@
         if (m >= 6 && m <= 9) isSummer = true;
       }
 
-      if (isSummer) {
-        document.getElementById('form-dias').value = 6;
-        showToast('Horario de verano (1 jun - 30 sep): jornada completa de 6 horas en vez de 7h.', 'info');
-      } else {
-        document.getElementById('form-dias').value = 7;
+      const defaultH = isSummer ? 6 : 7;
+      if (!isEditing) {
+        document.getElementById('form-dias').value = defaultH;
+        if (isSummer) {
+          showToast('Horario de verano (1 jun - 30 sep): jornada de 6h en vez de 7h.', 'info');
+        }
+      }
+
+      updateCursoNoteTemplate();
+    }
+
+    function updateCursoNoteTemplate() {
+      const tipo = document.getElementById('form-tipo').value || '';
+      if (!tipo.toLowerCase().includes('curso')) return;
+
+      const horas = document.getElementById('form-dias').value || 7;
+      const notasEl = document.getElementById('form-notas');
+      // Solo sobreescribe si está vacío o si ya era una nota automática de cursos
+      if (!notasEl.value || /^Disfrute de \d+(\.\d+)?h por cursos de formación\.$/.test(notasEl.value.trim())) {
+        notasEl.value = `Disfrute de ${horas}h por cursos de formación.`;
       }
     }
 
@@ -2148,6 +2163,10 @@
       document.getElementById('lbl-solicitados').textContent = isHoras ? 'Horas Solicitadas *' : 'Días Solicitados *';
       document.getElementById('lbl-consumidos').textContent = isHoras ? 'Horas Consumidas' : 'Días Consumidos';
       document.getElementById('lbl-disponibles').textContent = isHoras ? 'Horas Disponibles' : 'Días Disponibles';
+
+      if (isHoras && tipo.toLowerCase().includes('curso')) {
+        updateCursoNoteTemplate();
+      }
 
       let consumidos = 0;
       state.records.forEach(r => {
