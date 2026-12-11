@@ -1478,6 +1478,13 @@
               c1.classList.add('bg-slate-100', 'cursor-not-allowed');
             }
           }
+          // Heredar Webtime del tramo 1/2
+          if (pending.webtime1 === 'SI') {
+            setWebtime('SI');
+            if (pending.fechaWebtime1) {
+              document.getElementById('form-fecha-webtime').value = pending.fechaWebtime1;
+            }
+          }
           setCruzRojaTramo('2/2');
           showToast(`Tienes el día (2/2) pendiente de: ${pending.evDate}`, 'info');
         } else {
@@ -1603,7 +1610,9 @@
           const iso = dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : '';
           const rec1 = crRecords.find(r => (r.notas || '').includes(evDate) && (r.notas || '').includes('(1/2)'));
           const fecha1 = rec1 ? rec1.fecha : '';
-          return { evDate, iso, fecha1 };
+          const webtime1 = rec1 ? (rec1.webtime || 'NO') : 'NO';
+          const fechaWebtime1 = rec1 ? (rec1.fechaWebtime || '') : '';
+          return { evDate, iso, fecha1, webtime1, fechaWebtime1 };
         }
       }
       return null;
@@ -1633,6 +1642,14 @@
           c1.value = pending.fecha1;
           c1.readOnly = true;
           c1.classList.add('bg-slate-100', 'cursor-not-allowed');
+        }
+      }
+
+      // Heredar Webtime y Fecha de grabación del tramo 1/2
+      if (pending && pending.webtime1 === 'SI') {
+        setWebtime('SI');
+        if (pending.fechaWebtime1) {
+          document.getElementById('form-fecha-webtime').value = pending.fechaWebtime1;
         }
       }
 
