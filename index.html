@@ -138,6 +138,15 @@
         Permisos Anuales
       </button>
 
+      <button onclick="switchView('desquites')" id="nav-desquites"
+        class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5 shrink-0 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Mis Desquites
+      </button>
+
       <button onclick="switchView('config')" id="nav-config"
         class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
         <svg class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -244,6 +253,33 @@
         </div>
       </div>
 
+      <!-- SECCIÓN RESUMEN DESQUITES -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-12 bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-indigo-100 bg-indigo-50/40 flex items-center justify-between">
+            <h3 class="font-semibold text-indigo-900 flex items-center gap-2">
+              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              Resumen de Desquites Compensados (Año <span id="dash-year-desquites"></span>)
+            </h3>
+            <button onclick="switchView('desquites')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Ver detalle →</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-indigo-100 p-4 bg-white text-center">
+            <div class="py-2">
+              <p class="text-xs text-slate-500 font-medium">Total Desquites Normales</p>
+              <p id="kpi-desquites-normales" class="text-xl font-bold text-indigo-600 mt-1">0 días</p>
+            </div>
+            <div class="py-2">
+              <p class="text-xs text-slate-500 font-medium">Desquites Cruz Roja (1/2 y 2/2)</p>
+              <p id="kpi-desquites-cruzroja" class="text-xl font-bold text-rose-600 mt-1">0 días</p>
+            </div>
+            <div class="py-2">
+              <p class="text-xs text-slate-500 font-medium">Total Días Compensados</p>
+              <p id="kpi-desquites-totales" class="text-xl font-bold text-slate-900 mt-1">0 días</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- FILA INFERIOR: DESGLOSE Y GRÁFICO HORIZONTAL DE HORAS (CURSOS DE FORMACIÓN) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-6 bg-white rounded-2xl border border-blue-200/80 shadow-sm overflow-hidden">
@@ -332,6 +368,31 @@
             </select>
           </div>
 
+          <!-- Selector Desquites Cruz Roja (visible al elegir Desquites Cruz Roja) -->
+          <div id="cruzroja-compensar-wrapper" class="hidden p-3.5 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-rose-900">Configuración Desquite Cruz Roja (2 Días)</span>
+              <span class="text-[11px] font-semibold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">Compensa 2 días</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-rose-800 mb-1">Fecha Concierto Cruz Roja Hospital *</label>
+                <input type="date" id="form-cruzroja-evento-fecha" onchange="updateCruzRojaNoteTemplate()"
+                  class="w-full bg-white border border-rose-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-rose-800 mb-1">Día a compensar *</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="btn-cr-1" onclick="setCruzRojaTramo('1/2')"
+                    class="py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition">Casilla 1/2</button>
+                  <button type="button" id="btn-cr-2" onclick="setCruzRojaTramo('2/2')"
+                    class="py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition">Casilla 2/2</button>
+                </div>
+                <input type="hidden" id="form-cruzroja-tramo" value="1/2" />
+              </div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
             <div>
               <label id="lbl-solicitados" class="block text-xs font-semibold text-slate-600 mb-1.5">Días Solicitados *</label>
@@ -379,7 +440,16 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Notas</label>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-semibold text-slate-600">Notas</label>
+              <button type="button" id="btn-copy-notas" onclick="copyNotasToClipboard()" title="Copiar texto de notas"
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:text-bsmh-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copiar texto</span>
+              </button>
+            </div>
             <textarea id="form-notas" rows="2" placeholder=""
               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500"></textarea>
           </div>
@@ -442,6 +512,58 @@
             class="bg-bsmh-600 hover:bg-bsmh-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition active:scale-95 flex items-center gap-2 text-sm">
             Guardar
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA DEDICADA: MIS DESQUITES -->
+    <section id="view-desquites" class="hidden space-y-5 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-slate-900">Mis Desquites</h2>
+          <p class="text-sm text-slate-500">Control de descansos compensados (Normales y Cruz Roja)</p>
+        </div>
+        <button onclick="openNewPermisoDesquite()"
+          class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          Registrar Desquite
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Desquites Normales</p>
+          <p id="view-desquites-normal" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Desquites Cruz Roja</p>
+          <p id="view-desquites-cr" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Total Días Compensados</p>
+          <p id="view-desquites-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-semibold text-slate-800">Registros de Desquites (<span id="desquites-year-title"></span>)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Fecha Disfrutada</th>
+                <th class="px-4 py-3 font-semibold">Día</th>
+                <th class="px-4 py-3 font-semibold">Modalidad</th>
+                <th class="px-3 py-3 text-center font-semibold">Días</th>
+                <th class="px-4 py-3 font-semibold">Detalle / Notas</th>
+                <th class="px-3 py-3 text-center font-semibold">Webtime</th>
+                <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="desquites-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -572,7 +694,8 @@
       { tipo: 'Actos Voluntarios', cupo: 32, unidad: 'días' },
       { tipo: 'Festivo', cupo: 2, unidad: 'días' },
       { tipo: 'Cursos de formación', cupo: 20, unidad: 'horas' },
-      { tipo: 'Desquites', cupo: 0, unidad: 'días' }
+      { tipo: 'Desquites', cupo: 0, unidad: 'días' },
+      { tipo: 'Desquites (Cruz Roja)', cupo: 0, unidad: 'días' }
     ];
 
     let state = {
@@ -695,11 +818,12 @@
       initFormPills();
       document.getElementById('loading-overlay').classList.add('hidden');
 
-      const anyVisible = ['dashboard', 'registrar', 'historial', 'config'].some(v => !document.getElementById('view-' + v).classList.contains('hidden'));
+      const anyVisible = ['dashboard', 'registrar', 'historial', 'desquites', 'config'].some(v => !document.getElementById('view-' + v).classList.contains('hidden'));
       if (!anyVisible) switchView('dashboard');
       else {
         renderDashboard();
         renderHistory();
+        renderDesquitesView();
       }
 
       if (showToastSync) showToast('Sincronizado con Google Sheets', 'success');
@@ -796,21 +920,23 @@
     }
 
     function switchView(viewName) {
-      ['dashboard', 'registrar', 'historial', 'config'].forEach(v => {
-        document.getElementById('view-' + v).classList.add('hidden');
+      ['dashboard', 'registrar', 'historial', 'desquites', 'config'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.add('hidden');
         const navBtn = document.getElementById('nav-' + v);
         if (navBtn) navBtn.classList.remove('tab-active');
       });
 
-      document.getElementById('view-' + viewName).classList.remove('hidden');
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.remove('hidden');
       const activeNav = document.getElementById('nav-' + viewName);
       if (activeNav) activeNav.classList.add('tab-active');
 
-      // Auto-cierra el menú lateral al seleccionar una opción en móvil
       closeMobileMenu();
 
       if (viewName === 'dashboard') renderDashboard();
       if (viewName === 'historial') renderHistory();
+      if (viewName === 'desquites') renderDesquitesView();
       if (viewName === 'config') renderConfigView();
     }
 
@@ -1057,8 +1183,24 @@
     function renderDashboard() {
       const year = state.selectedYear;
       document.getElementById('dash-year-badge').textContent = year;
+      const desqYearEl = document.getElementById('dash-year-desquites');
+      if (desqYearEl) desqYearEl.textContent = year;
 
       const { stats, webtimePending } = getStatsByYear(year);
+
+      // Desquites en Dashboard
+      let desqNorm = 0, desqCR = 0;
+      state.records.filter(r => r.anio === year).forEach(r => {
+        const t = String(r.tipo || '').toLowerCase();
+        if (t === 'desquites') desqNorm += Number(r.dias) || 0;
+        else if (t.includes('cruz roja')) desqCR += Number(r.dias) || 0;
+      });
+      const elDNorm = document.getElementById('kpi-desquites-normales');
+      const elDCR = document.getElementById('kpi-desquites-cruzroja');
+      const elDTot = document.getElementById('kpi-desquites-totales');
+      if (elDNorm) elDNorm.textContent = desqNorm + ' días';
+      if (elDCR) elDCR.textContent = desqCR + ' días';
+      if (elDTot) elDTot.textContent = (desqNorm + desqCR) + ' días';
 
       let sumTotalDias = 0, sumConsumidosDias = 0, sumDisponiblesDias = 0;
       let cursosTotal = 0, cursosConsumidas = 0, cursosDisp = 0;
@@ -1244,7 +1386,21 @@
           btn.className = 'tipo-pill px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition';
         }
       });
+
       const isEditing = !!document.getElementById('form-id').value;
+      const isCruzRoja = tipo.toLowerCase().includes('cruz roja');
+      const crWrapper = document.getElementById('cruzroja-compensar-wrapper');
+
+      if (crWrapper) {
+        if (isCruzRoja) {
+          crWrapper.classList.remove('hidden');
+          setCruzRojaTramo(document.getElementById('form-cruzroja-tramo').value || '1/2');
+          if (!isEditing) document.getElementById('form-dias').value = 1;
+        } else {
+          crWrapper.classList.add('hidden');
+        }
+      }
+
       if (!isEditing) {
         if (tipo.toLowerCase().includes('curso')) {
           applyCursoDefaultHours();
@@ -1255,6 +1411,126 @@
       updateFestivoCompensarOptions();
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
+    }
+
+    function setCruzRojaTramo(tramo) {
+      document.getElementById('form-cruzroja-tramo').value = tramo;
+      const b1 = document.getElementById('btn-cr-1');
+      const b2 = document.getElementById('btn-cr-2');
+      if (b1 && b2) {
+        if (tramo === '1/2') {
+          b1.className = 'py-2 border border-rose-600 rounded-xl text-xs font-bold bg-rose-600 text-white transition';
+          b2.className = 'py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition';
+        } else {
+          b2.className = 'py-2 border border-rose-600 rounded-xl text-xs font-bold bg-rose-600 text-white transition';
+          b1.className = 'py-2 border border-rose-300 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-100 transition';
+        }
+      }
+      updateCruzRojaNoteTemplate();
+    }
+
+    function updateCruzRojaNoteTemplate() {
+      const tipo = document.getElementById('form-tipo').value || '';
+      if (!tipo.toLowerCase().includes('cruz roja')) return;
+
+      const dateCompensa = document.getElementById('form-fecha').value;
+      const dateEvento = document.getElementById('form-cruzroja-evento-fecha').value;
+      const tramo = document.getElementById('form-cruzroja-tramo').value || '1/2';
+
+      const dCompensaStr = dateCompensa ? getDayNameFromDateStr(dateCompensa) : '(selecciona día a compensar)';
+      const dEventoStr = dateEvento ? getDayNameFromDateStr(dateEvento) : '(selecciona fecha del concierto)';
+
+      const plantilla = `Jornada ordinaria de mañana del ${dCompensaStr} por el ${dEventoStr}. Concierto de Cruz Roja en el Hospital (${tramo})`;
+      document.getElementById('form-notas').value = plantilla;
+    }
+
+    function copyNotasToClipboard() {
+      const notas = document.getElementById('form-notas').value;
+      if (!notas) {
+        showToast('No hay texto en notas para copiar', 'info');
+        return;
+      }
+      navigator.clipboard.writeText(notas).then(() => {
+        showToast('Texto de notas copiado al portapapeles', 'success');
+      }).catch(() => {
+        // Fallback clásico
+        const area = document.createElement('textarea');
+        area.value = notas;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+        showToast('Texto de notas copiado al portapapeles', 'success');
+      });
+    }
+
+    function openNewPermisoDesquite() {
+      openNewPermiso();
+      selectTipoPermiso('Desquites');
+    }
+
+    function renderDesquitesView() {
+      const year = state.selectedYear;
+      const titleYear = document.getElementById('desquites-year-title');
+      if (titleYear) titleYear.textContent = year;
+
+      const desquites = state.records.filter(r => {
+        const t = String(r.tipo || '').toLowerCase();
+        return r.anio === year && (t === 'desquites' || t.includes('cruz roja'));
+      });
+
+      let norm = 0, cr = 0;
+      desquites.forEach(r => {
+        const t = String(r.tipo || '').toLowerCase();
+        if (t === 'desquites') norm += Number(r.dias) || 0;
+        else cr += Number(r.dias) || 0;
+      });
+
+      const elN = document.getElementById('view-desquites-normal');
+      const elCR = document.getElementById('view-desquites-cr');
+      const elT = document.getElementById('view-desquites-total');
+      if (elN) elN.textContent = `${norm} ${norm === 1 ? 'día' : 'días'}`;
+      if (elCR) elCR.textContent = `${cr} ${cr === 1 ? 'día' : 'días'}`;
+      if (elT) elT.textContent = `${norm + cr} ${norm + cr === 1 ? 'día' : 'días'}`;
+
+      const tbody = document.getElementById('desquites-table-body');
+      if (!tbody) return;
+
+      if (desquites.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">No hay desquites registrados en ${year}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = desquites.map(r => {
+        const isCR = String(r.tipo).toLowerCase().includes('cruz roja');
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
+            <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
+            <td class="px-4 py-3">
+              <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isCR ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">
+                ${escapeHtml(r.tipo)}
+              </span>
+            </td>
+            <td class="px-3 py-3 text-center font-bold text-slate-800">${r.dias}</td>
+            <td class="px-4 py-3 text-slate-600 max-w-[280px] text-xs">
+              <div class="flex items-center justify-between gap-1">
+                <span class="truncate" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas) || '—'}</span>
+                ${r.notas ? `<button type="button" onclick="navigator.clipboard.writeText('${escapeHtml(r.notas)}');showToast('Copiado al portapapeles','success');" class="p-1 hover:text-bsmh-600 text-slate-400 shrink-0" title="Copiar"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>` : ''}
+              </div>
+            </td>
+            <td class="px-3 py-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                ${r.webtime}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar">✏️</button>
+              <button onclick="confirmDelete(${r.id})" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function updateFestivoCompensarOptions() {
@@ -1417,6 +1693,7 @@
       }
       applyCursoDefaultHours();
       checkProrrogaAsuntosPropios();
+      updateCruzRojaNoteTemplate();
       updateFormAvailability();
     }
 
