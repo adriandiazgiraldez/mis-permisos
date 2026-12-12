@@ -47,6 +47,13 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
+    #dash-year-select option {
+      font-size: 14px !important;
+      font-weight: 600 !important;
+      color: #334155 !important;
+      background-color: #ffffff !important;
+      padding: 8px 12px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
@@ -61,7 +68,7 @@
         </svg>
       </button>
       <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center font-bold text-sm">B</div>
+        <img src="img/favicon-512x512.png" alt="Logo Mi BSMH" class="w-7 h-7 rounded-lg object-contain shadow-xs" />
         <div>
           <h1 class="font-bold text-sm leading-tight">Mi BSMH</h1>
           <p class="text-[10px] text-red-100">Control de Permisos</p>
@@ -87,9 +94,7 @@
     <!-- Cabecera del Sidebar -->
     <div class="bg-bsmh-600 text-white px-5 py-4 flex items-center justify-between shadow-sm">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center font-bold text-lg tracking-tight">
-          B
-        </div>
+        <img src="img/favicon-512x512.png" alt="Logo Mi BSMH" class="w-9 h-9 rounded-lg object-contain shadow-xs" />
         <div>
           <h1 class="font-bold text-base leading-tight">Mi BSMH</h1>
           <p class="text-[11px] text-red-100">Control de Permisos</p>
@@ -167,13 +172,16 @@
     <section id="view-dashboard" class="hidden space-y-6 animate-fade">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl md:text-2xl font-bold text-slate-900">Permisos Actuales <span id="dash-year-badge" class="text-bsmh-600"></span></h2>
-          <p class="text-sm text-slate-500">Control de días totales, consumidos y disponibles</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-xl md:text-2xl font-bold text-slate-900">Permisos Actuales</h2>
+            <!-- Desplegable interactivo para cambiar de año directamente -->
+            <select id="dash-year-select" onchange="onGlobalYearChange(this.value)"
+              class="bg-white border border-slate-300 hover:border-bsmh-500 rounded-xl pl-3 pr-8 py-0.5 text-lg md:text-xl font-bold text-bsmh-600 focus:outline-none focus:ring-2 focus:ring-bsmh-500 shadow-sm cursor-pointer transition">
+            </select>
+          </div>
+          <p class="text-sm text-slate-500 mt-0.5">Control de días totales, consumidos y disponibles</p>
         </div>
         <div class="flex items-center gap-2">
-          <select id="mobile-year-select" onchange="onGlobalYearChange(this.value)"
-            class="md:hidden bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold">
-          </select>
           <button onclick="openNewPermiso()"
             class="bg-bsmh-600 hover:bg-bsmh-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition active:scale-95">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -913,9 +921,18 @@
     }
 
     function populateYearSelectors(years) {
-      const opts = years.map(y => `<option value="${y}" ${y === state.selectedYear ? 'selected' : ''}>${y}</option>`).join('');
-      document.getElementById('global-year-select').innerHTML = opts;
-      document.getElementById('mobile-year-select').innerHTML = opts;
+      const opts = years.map(y => `<option value="${y}" ${Number(y) === state.selectedYear ? 'selected' : ''}>${y}</option>`).join('');
+      const globalSel = document.getElementById('global-year-select');
+      if (globalSel) globalSel.innerHTML = opts;
+
+      const mobileSel = document.getElementById('mobile-year-select');
+      if (mobileSel) mobileSel.innerHTML = opts;
+
+      const dashSel = document.getElementById('dash-year-select');
+      if (dashSel) {
+        dashSel.innerHTML = opts;
+        dashSel.value = state.selectedYear;
+      }
 
       const cfgSelect = document.getElementById('config-year-select');
       if (cfgSelect) {
@@ -927,14 +944,24 @@
     function onGlobalYearChange(year) {
       state.selectedYear = Number(year);
       state.configSelectedYear = state.selectedYear;
-      document.getElementById('global-year-select').value = year;
-      document.getElementById('mobile-year-select').value = year;
+      
+      const gSel = document.getElementById('global-year-select');
+      if (gSel) gSel.value = year;
+
+      const mSel = document.getElementById('mobile-year-select');
+      if (mSel) mSel.value = year;
+
+      const dSel = document.getElementById('dash-year-select');
+      if (dSel) dSel.value = year;
+
       const cfgSelect = document.getElementById('config-year-select');
       if (cfgSelect) cfgSelect.value = year;
+
       initFormPills();
       initFilterSelects();
       renderDashboard();
       renderHistory();
+      renderDesquitesView();
     }
 
     function getCursosCarryOver(targetYear) {
@@ -1335,7 +1362,8 @@
 
     function renderDashboard() {
       const year = state.selectedYear;
-      document.getElementById('dash-year-badge').textContent = year;
+      const dashYearSel = document.getElementById('dash-year-select');
+      if (dashYearSel) dashYearSel.value = year;
       const desqYearEl = document.getElementById('dash-year-desquites');
       if (desqYearEl) desqYearEl.textContent = year;
 
