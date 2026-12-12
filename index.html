@@ -2339,14 +2339,30 @@
         const is2 = (rec.notas || '').includes('(2/2)');
         const tramo = is2 ? '2/2' : '1/2';
         document.getElementById('form-cruzroja-tramo').value = tramo;
-        if (tramo === '1/2') {
-          const c1 = document.getElementById('form-cruzroja-fecha-1');
-          if (c1) c1.value = rec.fecha;
-        } else {
-          const c2 = document.getElementById('form-cruzroja-fecha-2');
-          if (c2) c2.value = rec.fecha;
+
+        const c1 = document.getElementById('form-cruzroja-fecha-1');
+        const c2 = document.getElementById('form-cruzroja-fecha-2');
+        if (c1) {
+          c1.readOnly = false;
+          c1.classList.remove('bg-slate-100', 'cursor-not-allowed');
+          c1.value = tramo === '1/2' ? rec.fecha : '';
         }
+        if (c2) {
+          c2.value = tramo === '2/2' ? rec.fecha : '';
+        }
+
+        // Extraer la fecha del concierto de las notas ("por el ... DD/MM/AAAA"); si no existe, usar la fecha del permiso
+        const evInput = document.getElementById('form-cruzroja-evento-fecha');
+        if (evInput) {
+          const evMatch = String(rec.notas || '').match(/por el[^0-9]*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+          evInput.value = evMatch
+            ? `${evMatch[3]}-${evMatch[2].padStart(2, '0')}-${evMatch[1].padStart(2, '0')}`
+            : (rec.fecha || '');
+        }
+
         setCruzRojaTramo(tramo);
+        // Mantener intactas las notas originales del registro al abrir la edición
+        document.getElementById('form-notas').value = rec.notas || '';
       }
       switchView('registrar');
     }
