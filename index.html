@@ -1469,7 +1469,6 @@
       });
 
       let webtimePending = 0;
-      const crEventsSet = new Set();
 
       state.records.filter(r => r.anio === year).forEach(r => {
         let recordTipo = r.tipo;
@@ -1484,21 +1483,15 @@
 
         stats[recordTipo].consumidos += Number(r.dias) || 0;
         if (r.webtime !== 'SI') webtimePending++;
-
-        // Detectar cada concierto/evento único de Cruz Roja
-        if (String(r.tipo).toLowerCase().includes('cruz roja')) {
-          const match = (r.notas || '').match(/por el ([^.]+)\./i);
-          const evKey = match ? match[1].trim().toLowerCase() : String(r.id);
-          crEventsSet.add(evKey);
-        }
       });
 
-      // Cálculo dinámico para Desquites de Cruz Roja: Cada concierto otorga 2 días en TOTAL
+      // Cálculo dinámico para Desquites de Cruz Roja: 1/2 y 2/2 van en parejas
       const crKey = Object.keys(stats).find(k => k.toLowerCase().includes('cruz roja'));
       if (crKey) {
-        const totalGanadoCR = crEventsSet.size * 2;
-        // El total es el asignado por los conciertos generados (o lo consumido si fuera mayor)
-        stats[crKey].total = Math.max(totalGanadoCR, stats[crKey].consumidos);
+        const pairs = getCruzRojaPairs(year);
+        // Cada pareja incompleta (tiene 1/2 pero le falta 2/2) otorga 1 día disponible pendiente
+        const pendingCount = pairs.filter(p => p.rec1 && !p.rec2).length;
+        stats[crKey].total = stats[crKey].consumidos + pendingCount;
       }
 
       // Cálculo para Desquites Normales: El total refleja los días compensados
@@ -1534,18 +1527,15 @@
 
       // Desquites en Dashboard
       let desqNorm = 0, desqCR = 0;
-      const crEventsDash = new Set();
       state.records.filter(r => r.anio === year).forEach(r => {
         const t = String(r.tipo || '').toLowerCase();
         if (t === 'desquites') desqNorm += Number(r.dias) || 0;
-        else if (t.includes('cruz roja')) {
-          desqCR += Number(r.dias) || 0;
-          const match = (r.notas || '').match(/por el ([^.]+)\./i);
-          crEventsDash.add(match ? match[1].trim().toLowerCase() : String(r.id));
-        }
+        else if (t.includes('cruz roja')) desqCR += Number(r.dias) || 0;
       });
-      const totalCRGanado = Math.max(crEventsDash.size * 2, desqCR);
-      const dispCR = Math.max(0, totalCRGanado - desqCR);
+
+      const pairsDash = getCruzRojaPairs(year);
+      const dispCR = pairsDash.filter(p => p.rec1 && !p.rec2).length;
+      const totalCRGanado = desqCR + dispCR;
 
       const elDNorm = document.getElementById('kpi-desquites-normales');
       const elDCR = document.getElementById('kpi-desquites-cruzroja');
@@ -1939,27 +1929,51 @@
       });
     }
 
-    function getPendingCruzRoja() {
-      const crRecords = state.records.filter(r => String(r.tipo).toLowerCase().includes('cruz roja'));
-      const pendingMap = {};
-      crRecords.forEach(r => {
-        const match = (r.notas || '').match(/por el ([^.]+)\./i);
-        const evDate = match ? match[1].trim() : 'evento';
-        if (!pendingMap[evDate]) pendingMap[evDate] = { has1: false, has2: false, rawDate: '' };
-        if ((r.notas || '').includes('(1/2)')) { pendingMap[evDate].has1 = true; }
-        if ((r.notas || '').includes('(2/2)')) { pendingMap[evDate].has2 = true; }
-      });
+    // Empareja los tramos 1/2 con los 2/2 por orden cronológico estricto
+    // Evita falsos pendientes al editar notas o textos descriptivos
+    function getCruzRojaPairs(year) {
+      const targetYear = Number(year) || state.selectedYear;
+      const crRecords = state.records
+        .filter(r => Number(r.anio) === targetYear && String(r.tipo || '').toLowerCase().includes('cruz roja'))
+        .sort((a, b) => (a.fecha !== b.fecha ? a.fecha.localeCompare(b.fecha) : a.id - b.id));
 
-      for (const [evDate, val] of Object.entries(pendingMap)) {
-        if (val.has1 && !val.has2) {
-          const dateMatch = evDate.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-          const iso = dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : '';
-          const rec1 = crRecords.find(r => (r.notas || '').includes(evDate) && (r.notas || '').includes('(1/2)'));
-          const fecha1 = rec1 ? rec1.fecha : '';
-          const webtime1 = rec1 ? (rec1.webtime || 'NO') : 'NO';
-          const fechaWebtime1 = rec1 ? (rec1.fechaWebtime || '') : '';
-          return { evDate, iso, fecha1, webtime1, fechaWebtime1 };
+      const ones = crRecords.filter(r => (r.notas || '').includes('(1/2)'));
+      const twos = crRecords.filter(r => (r.notas || '').includes('(2/2)'));
+
+      // Cada 1/2 se asocia a su 2/2 correspondiente por orden de disfrute
+      const pairs = [];
+      const maxLen = Math.max(ones.length, twos.length);
+      for (let i = 0; i < maxLen; i++) {
+        pairs.push({
+          rec1: ones[i] || null,
+          rec2: twos[i] || null
+        });
+      }
+      return pairs;
+    }
+
+    function getPendingCruzRoja() {
+      const pairs = getCruzRojaPairs(state.selectedYear);
+      // Busca la primera pareja donde existe el Día 1/2 pero falta el Día 2/2
+      const pendingPair = pairs.find(p => p.rec1 && !p.rec2);
+      if (pendingPair) {
+        const r1 = pendingPair.rec1;
+        const notas = String(r1.notas || '');
+        const dateMatch = notas.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+        let iso = '';
+        if (dateMatch) {
+          const parts = dateMatch[1].split('/');
+          iso = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
         }
+        const textMatch = notas.match(/por el ([^.]+)\./i);
+        const evDate = dateMatch ? dateMatch[1] : (textMatch ? textMatch[1].trim() : 'concierto');
+        return {
+          evDate: evDate,
+          iso: iso,
+          fecha1: r1.fecha,
+          webtime1: r1.webtime || 'NO',
+          fechaWebtime1: r1.fechaWebtime || ''
+        };
       }
       return null;
     }
@@ -2062,16 +2076,9 @@
         return;
       }
 
-      // Analizar si hay algún (1/2) de Cruz Roja cuyo (2/2) aún no se haya compensado
-      const crRecords = desquites.filter(r => String(r.tipo).toLowerCase().includes('cruz roja'));
-      const pendingMap = {};
-      crRecords.forEach(r => {
-        const match = (r.notas || '').match(/por el ([^.]+)\./i);
-        const evDate = match ? match[1].trim() : 'concierto';
-        if (!pendingMap[evDate]) pendingMap[evDate] = { has1: false, has2: false, r1: null };
-        if ((r.notas || '').includes('(1/2)')) { pendingMap[evDate].has1 = true; pendingMap[evDate].r1 = r; }
-        if ((r.notas || '').includes('(2/2)')) { pendingMap[evDate].has2 = true; }
-      });
+      // Identificar si existe alguna pareja con Día 1/2 registrado que realmente no tenga su Día 2/2
+      const crPairs = getCruzRojaPairs(year);
+      const pendingRecord1 = (crPairs.find(p => p.rec1 && !p.rec2) || {}).rec1 || null;
 
       let rowsHtml = '';
       desquites.forEach(r => {
@@ -2119,44 +2126,42 @@
           </tr>
         `;
 
-        // Si este registro es (1/2) y su (2/2) sigue pendiente, mostrar fila de aviso con el mismo ancho y alineación exacta
-        if (isCR && isTramo1) {
+        // ÚNICAMENTE se muestra la fila de aviso bajo el registro 1/2 que de verdad carece de 2/2
+        if (isCR && pendingRecord1 && r.id === pendingRecord1.id) {
           const match = (r.notas || '').match(/por el ([^.]+)\./i);
-          const evDate = match ? match[1].trim() : 'concierto';
-          if (pendingMap[evDate] && !pendingMap[evDate].has2) {
-            rowsHtml += `
-              <tr class="bg-amber-50/60 border-y border-amber-200/80 animate-fade">
-                <td class="px-4 py-2.5 font-bold text-amber-800 text-xs flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                  Pendiente de solicitar
-                </td>
-                <td class="px-4 py-2.5 text-amber-700 text-xs">—</td>
-                <td class="px-4 py-2.5">
-                  <div class="flex items-center justify-between gap-2 min-w-[210px] max-w-[230px]">
-                    <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                      Desquites (Cruz Roja)
-                    </span>
-                    <span class="inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded-full text-xs font-black bg-amber-500 text-white shadow-sm border border-amber-600 shrink-0">
-                      2/2
-                    </span>
-                  </div>
-                </td>
-                <td class="px-3 py-2.5 text-center font-bold text-amber-700 text-xs">1</td>
-                <td class="px-4 py-2.5 text-amber-800 text-xs italic">
-                  Falta compensar el segundo día del evento: <strong>${escapeHtml(evDate)}</strong>
-                </td>
-                <td class="px-3 py-2.5 text-center">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDIENTE</span>
-                </td>
-                <td class="px-4 py-2.5 text-right">
-                  <button type="button" onclick="compensarSegundoDiaCruzRoja('${escapeHtml(evDate)}')"
-                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95 inline-flex items-center gap-1">
-                    <span>+ Compensar (2/2)</span>
-                  </button>
-                </td>
-              </tr>
-            `;
-          }
+          const evLabel = match ? match[1].trim() : 'concierto';
+          rowsHtml += `
+            <tr class="bg-amber-50/60 border-y border-amber-200/80 animate-fade">
+              <td class="px-4 py-2.5 font-bold text-amber-800 text-xs flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                Pendiente de solicitar
+              </td>
+              <td class="px-4 py-2.5 text-amber-700 text-xs">—</td>
+              <td class="px-4 py-2.5">
+                <div class="flex items-center justify-between gap-2 min-w-[210px] max-w-[230px]">
+                  <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                    Desquites (Cruz Roja)
+                  </span>
+                  <span class="inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded-full text-xs font-black bg-amber-500 text-white shadow-sm border border-amber-600 shrink-0">
+                    2/2
+                  </span>
+                </div>
+              </td>
+              <td class="px-3 py-2.5 text-center font-bold text-amber-700 text-xs">1</td>
+              <td class="px-4 py-2.5 text-amber-800 text-xs italic">
+                Falta compensar el segundo día del evento: <strong>${escapeHtml(evLabel)}</strong>
+              </td>
+              <td class="px-3 py-2.5 text-center">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">PENDIENTE</span>
+              </td>
+              <td class="px-4 py-2.5 text-right">
+                <button type="button" onclick="compensarSegundoDiaCruzRoja('${escapeHtml(evLabel)}')"
+                  class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95 inline-flex items-center gap-1">
+                  <span>+ Compensar (2/2)</span>
+                </button>
+              </td>
+            </tr>
+          `;
         }
       });
 
