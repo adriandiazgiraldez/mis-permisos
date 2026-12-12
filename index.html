@@ -700,20 +700,18 @@
                     <span>Fecha</span>
                     <div class="inline-flex items-center bg-slate-200/70 rounded-md p-0.5">
                       <button type="button" onclick="setHistorySortOrder('asc')" id="sort-fecha-asc" title="Menor a mayor (más antiguos primero)"
-                        class="p-0.5 rounded transition text-slate-500 hover:text-slate-900">
+                        class="p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
                       </button>
                       <button type="button" onclick="setHistorySortOrder('desc')" id="sort-fecha-desc" title="Mayor a menor (más recientes primero)"
-                        class="p-0.5 rounded transition bg-white text-bsmh-600 shadow-sm">
+                        class="p-0.5 rounded transition text-slate-500 hover:text-slate-900">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                       </button>
                     </div>
                   </div>
                 </th>
                 <th class="px-4 py-3 font-semibold">Día</th>
-                <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
                 <th class="px-3 py-3 text-center font-semibold">Días</th>
-                <th class="px-3 py-3 text-center font-semibold">Año</th>
                 <th class="px-4 py-3 font-semibold">Notas</th>
                 <th class="px-2 py-3 text-center font-semibold w-10">Copiar</th>
                 <th class="px-3 py-3 text-center font-semibold">Webtime</th>
@@ -789,7 +787,7 @@
       selectedYear: new Date().getFullYear(),
       configSelectedYear: new Date().getFullYear(),
       historyYearFilter: new Date().getFullYear(),
-      historySortOrder: 'desc',
+      historySortOrder: 'asc',
       desquitesSortOrder: 'asc',
       chartInstance: null,
       horasChartInstance: null
@@ -1888,8 +1886,12 @@
               </span>
             </td>
             <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar">✏️</button>
-              <button onclick="confirmDelete(${r.id})" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">🗑️</button>
+              <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition inline-flex items-center justify-center" title="Editar">
+                <svg class="w-4 h-4 stroke-[1.9]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </button>
+              <button onclick="confirmDelete(${r.id})" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center" title="Eliminar">
+                <svg class="w-4 h-4 stroke-[1.9]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
             </td>
           </tr>
         `;
@@ -2455,7 +2457,65 @@
 
     function setHistoryYearFilter(yearVal) {
       state.historyYearFilter = yearVal;
+      const displayEl = document.getElementById('history-year-display');
+      if (displayEl) {
+        displayEl.textContent = yearVal === 'ALL' ? 'Todos' : yearVal;
+      }
       renderHistory();
+    }
+
+    function stepHistoryYear(delta) {
+      const current = Number(state.historyYearFilter) || new Date().getFullYear();
+      setHistoryYearFilter(current + delta);
+    }
+
+    function goToRealCurrentYear() {
+      const realYear = new Date().getFullYear();
+      setHistoryYearFilter(realYear);
+    }
+
+    function openYearSelectorModal() {
+      const modal = document.getElementById('year-selector-modal');
+      const listContainer = document.getElementById('year-modal-list');
+      if (!modal || !listContainer) return;
+
+      const realCurrentYear = new Date().getFullYear();
+      const yearsSet = new Set([realCurrentYear]);
+      state.records.forEach(r => { if (r.anio) yearsSet.add(Number(r.anio)); });
+      Object.keys(state.configByYear || {}).forEach(y => yearsSet.add(Number(y)));
+      
+      // Añadir margen de +/- 2 años para que siempre haya opciones disponibles
+      for (let y = realCurrentYear - 2; y <= realCurrentYear + 2; y++) {
+        yearsSet.add(y);
+      }
+
+      const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+
+      listContainer.innerHTML = sortedYears.map(y => {
+        const isSelected = String(state.historyYearFilter) === String(y);
+        return `
+          <button type="button" onclick="selectYearFromModal(${y})"
+            class="py-2 px-3 rounded-xl text-sm font-bold transition text-center ${
+              isSelected 
+                ? 'bg-bsmh-600 text-white shadow-sm' 
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }">
+            ${y}
+          </button>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeYearSelectorModal() {
+      const modal = document.getElementById('year-selector-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function selectYearFromModal(year) {
+      closeYearSelectorModal();
+      setHistoryYearFilter(Number(year));
     }
 
     function formatDisplayDate(iso) {
@@ -2586,7 +2646,7 @@
       const mobileContainer = document.getElementById('history-mobile-cards');
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-12 text-slate-400">No se encontraron permisos con los filtros actuales.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-12 text-slate-400">No se encontraron permisos con los filtros actuales.</td></tr>`;
         mobileContainer.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200 text-sm">No se encontraron permisos.</div>`;
         return;
       }
@@ -2603,76 +2663,153 @@
         return 'bg-slate-100 text-slate-700 border border-slate-200';
       };
 
-      tbody.innerHTML = filtered.map(r => {
-        const isHoras = r.tipo.toLowerCase().includes('curso');
-        const counterBadge = badgeMap[r.id] || '';
-        const tipoColorClass = getTipoColor(r.tipo);
-        return `
-          <tr class="hover:bg-slate-50/90 transition">
-            <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
-            <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
-            <td class="px-4 py-3">
-              <div class="flex items-center justify-between gap-3 w-full">
-                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${tipoColorClass}">${escapeHtml(r.tipo)}</span>
-                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100 whitespace-nowrap">${counterBadge}</span>
+      // Agrupar registros por Tipo (categoría)
+      const groups = {};
+      filtered.forEach(r => {
+        const t = r.tipo || 'Sin Tipo';
+        if (!groups[t]) groups[t] = [];
+        groups[t].push(r);
+      });
+
+      // Ordenar las categorías siempre de forma alfabética ascendente (A-Z)
+      const sortedCategories = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+      // Iconos modernos SVG de editar y eliminar
+      const iconEditSvg = `
+        <svg class="w-4 h-4 stroke-[1.9]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>`;
+      const iconDeleteSvg = `
+        <svg class="w-4 h-4 stroke-[1.9]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>`;
+
+      let tableHtml = '';
+      let mobileHtml = '';
+
+      sortedCategories.forEach(catName => {
+        const catRecords = groups[catName];
+        // Ordenar las fechas dentro de cada categoría respetando el filtro asc/desc seleccionado
+        catRecords.sort((a, b) => {
+          if (a.fecha !== b.fecha) {
+            return state.historySortOrder === 'asc'
+              ? a.fecha.localeCompare(b.fecha)
+              : b.fecha.localeCompare(a.fecha);
+          }
+          return state.historySortOrder === 'asc' ? a.id - b.id : b.id - a.id;
+        });
+
+        const tipoColorClass = getTipoColor(catName);
+        const totalDiasCat = catRecords.reduce((acc, cur) => acc + (Number(cur.dias) || 0), 0);
+        const isHoras = catName.toLowerCase().includes('curso');
+
+        // Fila insignia superior que separa y encabeza la categoría
+        tableHtml += `
+          <tr class="bg-slate-50/90 border-t-2 border-slate-200">
+            <td colspan="7" class="px-4 py-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide ${tipoColorClass}">
+                    ${escapeHtml(catName)}
+                  </span>
+                  <span class="text-xs text-slate-500 font-semibold">(${catRecords.length} ${catRecords.length === 1 ? 'registro' : 'registros'})</span>
+                </div>
+                <span class="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full shadow-xs">
+                  Total categoría: ${totalDiasCat}${isHoras ? 'h' : ' días'}
+                </span>
               </div>
-            </td>
-            <td class="px-3 py-3 text-center font-semibold text-slate-800">${r.dias}${isHoras ? 'h' : ''}</td>
-            <td class="px-3 py-3 text-center text-slate-500">${r.anio}</td>
-            <td class="px-4 py-3 text-slate-600 max-w-[220px] truncate" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas) || '—'}</td>
-            <td class="px-2 py-3 text-center">
-              ${r.notas ? `
-                <button type="button" onclick="copyNoteInline(this, ${r.id})" title="Copiar notas"
-                  class="p-1.5 rounded-lg text-slate-400 hover:text-bsmh-600 hover:bg-slate-100 transition inline-flex items-center justify-center">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                </button>
-              ` : '<span class="text-slate-300 text-xs">—</span>'}
-            </td>
-            <td class="px-3 py-3 text-center">
-              <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')" title="Clic para cambiar estado Webtime"
-                class="px-2.5 py-1 rounded-full text-xs font-bold transition ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
-                ${r.webtime}
-              </button>
-            </td>
-            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar">✏️</button>
-              <button onclick="confirmDelete(${r.id})" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">🗑️</button>
             </td>
           </tr>
         `;
-      }).join('');
 
-      mobileContainer.innerHTML = filtered.map(r => {
-        const isHoras = r.tipo.toLowerCase().includes('curso');
-        const counterBadge = badgeMap[r.id] || '';
-        return `
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-1.5 mb-1">
-                  <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold ${isHoras ? 'bg-blue-50 text-blue-700' : 'bg-bsmh-50 text-bsmh-700'}">${escapeHtml(r.tipo)}</span>
-                  <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${counterBadge}</span>
+        tableHtml += catRecords.map(r => {
+          const counterBadge = badgeMap[r.id] || '';
+          return `
+            <tr class="hover:bg-slate-50/90 transition">
+              <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
+              <td class="px-3 py-3 text-center">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="font-bold text-slate-800">${r.dias}${isHoras ? 'h' : ''}</span>
+                  ${counterBadge ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100">${counterBadge}</span>` : ''}
                 </div>
-                <p class="font-bold text-slate-900 text-sm">${formatDisplayDate(r.fecha)} <span class="font-normal text-slate-500">(${escapeHtml(r.dia)})</span></p>
-              </div>
-              <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')"
-                class="px-2.5 py-1 rounded-full text-xs font-bold ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
-                Webtime: ${r.webtime}
-              </button>
+              </td>
+              <td class="px-4 py-3 text-slate-600 max-w-[260px] truncate" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas) || '—'}</td>
+              <td class="px-2 py-3 text-center">
+                ${r.notas ? `
+                  <button type="button" onclick="copyNoteInline(this, ${r.id})" title="Copiar notas"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-bsmh-600 hover:bg-slate-100 transition inline-flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                ` : '<span class="text-slate-300 text-xs">—</span>'}
+              </td>
+              <td class="px-3 py-3 text-center">
+                <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')" title="Clic para cambiar estado Webtime"
+                  class="px-2.5 py-1 rounded-full text-xs font-bold transition ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                  ${r.webtime}
+                </button>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition inline-flex items-center justify-center" title="Editar">
+                  ${iconEditSvg}
+                </button>
+                <button onclick="confirmDelete(${r.id})" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center" title="Eliminar">
+                  ${iconDeleteSvg}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Insignia y listado móvil agrupado
+        mobileHtml += `
+          <div class="pt-2">
+            <div class="flex items-center justify-between pb-1.5 px-1">
+              <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide ${tipoColorClass}">
+                ${escapeHtml(catName)}
+              </span>
+              <span class="text-xs text-slate-500 font-semibold">${catRecords.length} reg.</span>
             </div>
-            ${r.notas ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">${escapeHtml(r.notas)}</p>` : ''}
-            <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs text-slate-500">
-              <span>Año ${r.anio} · <strong>${r.dias} ${isHoras ? 'hora(s)' : 'día(s)'}</strong></span>
-              <div class="flex gap-3">
-                <button onclick="editPermiso(${r.id})" class="font-semibold text-blue-600">Editar</button>
-                <button onclick="confirmDelete(${r.id})" class="font-semibold text-red-600">Eliminar</button>
-              </div>
+            <div class="space-y-2.5">
+              ${catRecords.map(r => {
+                const counterBadge = badgeMap[r.id] || '';
+                return `
+                  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-1.5 mb-1">
+                          <span class="font-bold text-slate-900 text-sm">${formatDisplayDate(r.fecha)}</span>
+                          <span class="text-xs text-slate-500">(${escapeHtml(r.dia)})</span>
+                          ${counterBadge ? `<span class="inline-block px-2 py-0.2 rounded text-[11px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100">${counterBadge}</span>` : ''}
+                        </div>
+                        <p class="text-xs text-slate-600 font-medium">Consumo: <strong>${r.dias} ${isHoras ? 'hora(s)' : 'día(s)'}</strong></p>
+                      </div>
+                      <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')"
+                        class="px-2.5 py-1 rounded-full text-xs font-bold ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                        Webtime: ${r.webtime}
+                      </button>
+                    </div>
+                    ${r.notas ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">${escapeHtml(r.notas)}</p>` : ''}
+                    <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                      <button onclick="editPermiso(${r.id})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg flex items-center gap-1 text-xs font-semibold">
+                        ${iconEditSvg} <span>Editar</span>
+                      </button>
+                      <button onclick="confirmDelete(${r.id})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg flex items-center gap-1 text-xs font-semibold">
+                        ${iconDeleteSvg} <span>Eliminar</span>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
-      }).join('');
+      });
+
+      tbody.innerHTML = tableHtml;
+      mobileContainer.innerHTML = mobileHtml;
     }
 
     function copyNoteInline(buttonEl, recordId) {
