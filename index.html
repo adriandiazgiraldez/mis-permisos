@@ -675,13 +675,6 @@
             class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-bsmh-500">
             <option value="ALL">Todos los tipos</option>
           </select>
-
-          <select id="filter-webtime" onchange="renderHistory()"
-            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-bsmh-500">
-            <option value="ALL">Webtime: Todos</option>
-            <option value="SI">Webtime: SI</option>
-            <option value="NO">Webtime: NO (Pendiente)</option>
-          </select>
         </div>
 
         <!-- Contenedor oculto para no romper renderYearPills si se llama -->
@@ -874,9 +867,25 @@
       historySortOrder: 'asc',
       desquitesSortOrder: 'asc',
       categorySortOrders: {}, // Orden individual por categoría ('asc' o 'desc')
+      mobileViewMode: 'simple', // 'simple' (por defecto) o 'completa'
+      collapsedCategories: {}, // Registro de categorías plegadas
       chartInstance: null,
       horasChartInstance: null
     };
+
+    function toggleMobileViewMode() {
+      state.mobileViewMode = state.mobileViewMode === 'simple' ? 'completa' : 'simple';
+      renderHistory();
+    }
+
+    function toggleCategoryCollapse(catName) {
+      // En modo completa, por defecto inician plegadas (true). Invertimos el estado.
+      const isCurrentlyCollapsed = state.collapsedCategories[catName] !== undefined 
+        ? state.collapsedCategories[catName] 
+        : (state.mobileViewMode === 'completa');
+      state.collapsedCategories[catName] = !isCurrentlyCollapsed;
+      renderHistory();
+    }
 
     function toggleCategorySortOrder(catName, forcedOrder = null) {
       const current = state.categorySortOrders[catName] || state.historySortOrder || 'asc';
@@ -2810,12 +2819,10 @@
       const yearFilter = state.historyYearFilter;
       const query = document.getElementById('search-input') ? document.getElementById('search-input').value.trim().toLowerCase() : '';
       const tipoFilter = document.getElementById('filter-tipo') ? document.getElementById('filter-tipo').value : 'ALL';
-      const webtimeFilter = document.getElementById('filter-webtime') ? document.getElementById('filter-webtime').value : 'ALL';
 
       const filtered = state.records.filter(r => {
         if (yearFilter !== 'ALL' && String(r.anio) !== String(yearFilter)) return false;
         if (tipoFilter !== 'ALL' && r.tipo !== tipoFilter) return false;
-        if (webtimeFilter !== 'ALL' && r.webtime !== webtimeFilter) return false;
         if (query) {
           const haystack = [r.tipo, r.notas, r.dia, formatDisplayDate(r.fecha), String(r.anio), r.webtime].join(' ').toLowerCase();
           if (!haystack.includes(query)) return false;
@@ -3095,13 +3102,11 @@
 
       const query = document.getElementById('search-input').value.trim().toLowerCase();
       const tipoFilter = document.getElementById('filter-tipo').value;
-      const webtimeFilter = document.getElementById('filter-webtime').value;
       const yearFilter = state.historyYearFilter;
 
       const filtered = state.records.filter(r => {
         if (yearFilter !== 'ALL' && String(r.anio) !== String(yearFilter)) return false;
         if (tipoFilter !== 'ALL' && r.tipo !== tipoFilter) return false;
-        if (webtimeFilter !== 'ALL' && r.webtime !== webtimeFilter) return false;
 
         if (query) {
           const haystack = [
@@ -3262,25 +3267,53 @@
           `;
         }).join('');
 
-        // Insignia y listado móvil con flechas de ordenación por tipo y tamaños invertidos
-        mobileHtml += `
-          <div class="pt-2">
-            <div class="flex items-center justify-between pb-2 px-1">
-              <div class="flex items-center gap-2">
-                <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide ${tipoColorClass}">
-                  ${escapeHtml(catName)}
-                </span>
-                ${catSortButtonsHtml}
-              </div>
-              <span class="text-xs text-slate-500 font-semibold">${catRecords.length} reg.</span>
+        const isCompleta = state.mobileViewMode === 'completa';
+        // En modo completa, por defecto inician plegadas a menos que se hayan pulsado
+        const isCollapsed = isCompleta && (state.collapsedCategories[catName] !== undefined ? state.collapsedCategories[catName] : true);
+
+        // Botón flecha plegar/desplegar solo visible en vista completa
+        const collapseBtnHtml = isCompleta ? `
+          <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catName)}')" title="${isCollapsed ? 'Desplegar' : 'Plegar'}"
+            class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4 transform transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        ` : '';
+
+        // Contenido de los registros según el modo
+        let itemsHtml = '';
+        if (state.mobileViewMode === 'simple') {
+          // VISTA SIMPLE: Fecha, día y la insignia de días/horas
+          itemsHtml = `
+            <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-sm overflow-hidden">
+              ${catRecords.map(r => {
+                const counterBadge = badgeMap[r.id] || '';
+                return `
+                  <div class="px-4 py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-baseline gap-1.5">
+                      <span class="font-bold text-slate-900 text-sm">${formatDisplayDate(r.fecha)}</span>
+                      <span class="text-xs text-slate-500 font-medium">(${escapeHtml(r.dia)})</span>
+                    </div>
+                    ${counterBadge ? `
+                      <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg text-xs font-black bg-bsmh-50 text-bsmh-700 border border-bsmh-200 shadow-2xs whitespace-nowrap shrink-0">
+                        ${counterBadge}
+                      </span>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
             </div>
-            <div class="space-y-3">
+          `;
+        } else {
+          // VISTA COMPLETA (Plegada por defecto)
+          itemsHtml = `
+            <div class="space-y-3 ${isCollapsed ? 'hidden' : ''}">
               ${catRecords.map(r => {
                 const counterBadge = badgeMap[r.id] || '';
                 return `
                   <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div class="flex items-start justify-between gap-2">
-                      <!-- Columna Izquierda: Fecha, Día y Consumo -->
                       <div class="space-y-1">
                         <div class="flex items-baseline gap-1.5 flex-wrap">
                           <span class="font-bold text-slate-900 text-base leading-tight">${formatDisplayDate(r.fecha)}</span>
@@ -3291,15 +3324,12 @@
                         </p>
                       </div>
 
-                      <!-- Columna Derecha: Insignia de Días/Horas GRANDE y Webtime PEQUEÑO/COMPACTO debajo -->
                       <div class="flex flex-col items-end gap-1 shrink-0">
                         ${counterBadge ? `
-                          <!-- Insignia Principal Grande para Días / Horas -->
                           <span class="inline-flex items-center justify-center px-3 py-1 rounded-xl text-sm font-black bg-bsmh-50 text-bsmh-700 border-2 border-bsmh-200 shadow-xs whitespace-nowrap">
                             ${counterBadge}
                           </span>
                         ` : ''}
-                        <!-- Mini insignia discreta de Webtime -->
                         <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')"
                           title="Clic para cambiar Webtime"
                           class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium transition active:scale-95 ${
@@ -3313,7 +3343,6 @@
                       </div>
                     </div>
 
-                    <!-- Notas con texto más amplio y legible -->
                     ${r.notas ? `
                       <div class="relative bg-slate-50/90 p-3 rounded-xl border border-slate-100">
                         <p class="text-sm text-slate-700 pr-8 leading-relaxed font-normal">${escapeHtml(r.notas)}</p>
@@ -3326,7 +3355,6 @@
                       </div>
                     ` : ''}
 
-                    <!-- Botones de Acción -->
                     <div class="flex items-center justify-end gap-3 pt-2.5 border-t border-slate-100">
                       <button onclick="editPermiso(${r.id})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg flex items-center gap-1.5 text-sm font-semibold active:scale-95 transition">
                         ${iconEditSvg} <span>Editar</span>
@@ -3339,12 +3367,44 @@
                 `;
               }).join('')}
             </div>
+          `;
+        }
+
+        // Estructura de cabecera de categoría en móvil
+        mobileHtml += `
+          <div class="pt-2">
+            <div class="flex items-center justify-between pb-2 px-1">
+              <div class="flex items-center gap-2">
+                <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide ${tipoColorClass}">
+                  ${escapeHtml(catName)}
+                </span>
+                ${catSortButtonsHtml}
+                ${collapseBtnHtml}
+              </div>
+              <span class="text-xs text-slate-500 font-semibold">${catRecords.length} reg.</span>
+            </div>
+            ${itemsHtml}
           </div>
         `;
       });
 
+      // Cabecera móvil con Interruptor (Switch iOS) para cambiar entre Simple y Completa
+      const isSwitchActive = state.mobileViewMode === 'completa';
+      const switchHeader = `
+        <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-2xs mb-1">
+          <span class="text-xs font-semibold text-slate-600">
+            Modo: <strong class="${isSwitchActive ? 'text-bsmh-600' : 'text-slate-800'}">${isSwitchActive ? 'Vista Completa' : 'Vista Simple'}</strong>
+          </span>
+          <button type="button" onclick="toggleMobileViewMode()"
+            aria-label="Cambiar modo de vista"
+            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isSwitchActive ? 'bg-bsmh-600' : 'bg-slate-300'}">
+            <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${isSwitchActive ? 'translate-x-5' : 'translate-x-0'}"></span>
+          </button>
+        </div>
+      `;
+
       tbody.innerHTML = tableHtml;
-      mobileContainer.innerHTML = mobileHtml;
+      mobileContainer.innerHTML = switchHeader + mobileHtml;
     }
 
     function copyNoteInline(buttonEl, recordId) {
