@@ -1693,8 +1693,8 @@
             consumidos += Number(r.dias) || 0;
           }
         });
-        // Si ya está consumido pero es el tipo que el usuario tenía seleccionado, permitir verlo
-        return (item.cupo - consumidos) > 0 || item.tipo === currentSelectedTipo;
+        // Solo mostrar si tiene saldo disponible; si está agotado, únicamente se permite ver si estamos editando ese registro
+        return (item.cupo - consumidos) > 0 || (editId !== null && item.tipo === currentSelectedTipo);
       });
 
       container.innerHTML = visibleConfig.map(item => {
@@ -2331,15 +2331,21 @@
     function onFormYearChange() {
       initFormPills();
       const currentTipo = document.getElementById('form-tipo').value;
-      const config = getActiveConfigForYear(Number(document.getElementById('form-anio').value));
-      const stillExists = config.some(c => c.tipo === currentTipo);
+      // Comprobar si el botón del tipo actual sigue visible en el contenedor tras el filtrado de cupos
+      const pillBtn = document.querySelector(`#tipo-pills-container .tipo-pill[data-tipo="${CSS.escape(currentTipo)}"]`);
 
-      if (stillExists) {
+      if (pillBtn) {
         selectTipoPermiso(currentTipo);
       } else {
+        // Si ya no tiene cupo en este año y desapareció el botón, seleccionar el primer permiso que sí tenga saldo
         const firstPill = document.querySelector('#tipo-pills-container .tipo-pill');
-        if (firstPill) selectTipoPermiso(firstPill.dataset.tipo);
-        else document.getElementById('form-tipo').value = '';
+        if (firstPill) {
+          selectTipoPermiso(firstPill.dataset.tipo);
+        } else {
+          document.getElementById('form-tipo').value = '';
+          document.getElementById('form-consumidos').value = '0 días';
+          document.getElementById('form-disponibles').value = '0 días';
+        }
       }
       updateFormAvailability();
     }
