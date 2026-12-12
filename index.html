@@ -19,6 +19,8 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script>
@@ -661,14 +663,16 @@
         <div id="year-filter-pills" class="hidden"></div>
       </div>
 
-      <!-- NAVEGADOR DE AÑO: Flechas < AÑO >, Modal al pulsar/doble clic y botón Año Actual -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 py-1">
-        <span id="results-count" class="text-xs text-slate-500 order-2 sm:order-1">Mostrando 0 registros</span>
-        
-        <div class="flex items-center gap-2 order-1 sm:order-2">
-          <!-- Control de Año: < 2026 > -->
+      <!-- NAVEGADOR DE AÑO: Centrado con contador a la izquierda y PDF + Año actual a la derecha -->
+      <div class="relative flex flex-col md:flex-row items-center justify-between gap-3 py-1.5">
+        <!-- Columna Izquierda: Contador de registros -->
+        <div class="w-full md:w-1/3 flex justify-center md:justify-start order-3 md:order-1">
+          <span id="results-count" class="text-xs text-slate-500 font-medium">Mostrando 0 registros</span>
+        </div>
+
+        <!-- Columna Central: Año centrado en la ventana -->
+        <div class="w-full md:w-1/3 flex justify-center order-1 md:order-2">
           <div class="flex items-center bg-white border border-slate-200/90 rounded-2xl shadow-sm px-1.5 py-1">
-            <!-- Botón Año Anterior (<) -->
             <button type="button" onclick="stepHistoryYear(-1)" title="Año anterior"
               class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -676,14 +680,12 @@
               </svg>
             </button>
 
-            <!-- Año actual con soporte para clic y doble clic para abrir ventana emergente -->
-            <button type="button" id="history-year-display" onclick="openYearSelectorModal()" ondblclick="openYearSelectorModal()"
-              title="Haz clic o doble clic para seleccionar otro año"
+            <button type="button" id="history-year-display" onclick="openYearSelectorModal()"
+              title="Haz clic para seleccionar otro año"
               class="px-4 py-1 text-xl md:text-2xl font-black text-bsmh-600 tracking-tight hover:bg-slate-50 rounded-xl transition cursor-pointer select-none">
               2026
             </button>
 
-            <!-- Botón Año Siguiente (>) -->
             <button type="button" onclick="stepHistoryYear(1)" title="Año siguiente"
               class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -691,6 +693,18 @@
               </svg>
             </button>
           </div>
+        </div>
+
+        <!-- Columna Derecha: Icono Descargar PDF Vectorial y Botón Año Actual -->
+        <div class="w-full md:w-1/3 flex items-center justify-center md:justify-end gap-2 order-2 md:order-3">
+          <!-- Botón Descargar PDF Vectorial -->
+          <button type="button" onclick="downloadPermisosPDF()" title="Descargar permisos en PDF de alta calidad (vectorial)"
+            class="p-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-rose-600 hover:text-rose-700 shadow-sm flex items-center gap-1.5 transition active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="text-xs font-bold text-slate-700">PDF</span>
+          </button>
 
           <!-- Botón Volver al Año Actual -->
           <button type="button" id="btn-reset-current-year" onclick="goToRealCurrentYear()" title="Volver al año actual"
@@ -2679,6 +2693,177 @@
     function selectYearFromModal(year) {
       closeYearSelectorModal();
       setHistoryYearFilter(Number(year));
+    }
+
+    // ==========================================
+    // EXPORTACIÓN A PDF VECTORIAL (jsPDF + AutoTable)
+    // ==========================================
+    async function downloadPermisosPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Cargando librería de PDF...', 'info');
+        return;
+      }
+
+      const yearFilter = state.historyYearFilter;
+      const query = document.getElementById('search-input') ? document.getElementById('search-input').value.trim().toLowerCase() : '';
+      const tipoFilter = document.getElementById('filter-tipo') ? document.getElementById('filter-tipo').value : 'ALL';
+      const webtimeFilter = document.getElementById('filter-webtime') ? document.getElementById('filter-webtime').value : 'ALL';
+
+      const filtered = state.records.filter(r => {
+        if (yearFilter !== 'ALL' && String(r.anio) !== String(yearFilter)) return false;
+        if (tipoFilter !== 'ALL' && r.tipo !== tipoFilter) return false;
+        if (webtimeFilter !== 'ALL' && r.webtime !== webtimeFilter) return false;
+        if (query) {
+          const haystack = [r.tipo, r.notas, r.dia, formatDisplayDate(r.fecha), String(r.anio), r.webtime].join(' ').toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        showToast('No hay registros para exportar en este año.', 'error');
+        return;
+      }
+
+      // Calcular mapa de insignias cronológicas (1/8, 2/8, 89.1/7=82.1h, etc.)
+      const sortedAscAll = [...state.records].sort((a, b) => {
+        if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
+        return a.id - b.id;
+      });
+      const runningTotals = {};
+      const badgeMap = {};
+      sortedAscAll.forEach(r => {
+        const key = `${r.anio}||${r.tipo}`;
+        const dias = Number(r.dias) || 0;
+        const prevVal = runningTotals[key] || 0;
+        const val = prevVal + dias;
+        runningTotals[key] = val;
+
+        const cfg = getActiveConfigForYear(r.anio).find(c => c.tipo === r.tipo);
+        const cupo = cfg ? cfg.cupo : 0;
+        const isHoras = (cfg && cfg.unidad === 'horas') || r.tipo.toLowerCase().includes('curso');
+        if (cupo > 0) {
+          if (isHoras) {
+            const prevRem = Number((cupo - prevVal).toFixed(2));
+            const newRem = Number((cupo - val).toFixed(2));
+            const spent = Number(dias.toFixed(2));
+            badgeMap[r.id] = `${prevRem}/${spent}=${newRem}h`;
+          } else {
+            badgeMap[r.id] = `${val}/${cupo}`;
+          }
+        } else {
+          badgeMap[r.id] = isHoras ? `${Number(val.toFixed(2))}h` : `${val}`;
+        }
+      });
+
+      // Agrupar por categoría
+      const groups = {};
+      filtered.forEach(r => {
+        const t = r.tipo || 'Sin Tipo';
+        if (!groups[t]) groups[t] = [];
+        groups[t].push(r);
+      });
+
+      // Ordenar categorías alfabéticamente
+      const sortedCategories = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+      // Construir filas para AutoTable (sin columna Webtime)
+      const bodyRows = [];
+      sortedCategories.forEach(cat => {
+        const list = groups[cat];
+        list.sort((a, b) => {
+          if (a.fecha !== b.fecha) {
+            return state.historySortOrder === 'asc'
+              ? a.fecha.localeCompare(b.fecha)
+              : b.fecha.localeCompare(a.fecha);
+          }
+          return state.historySortOrder === 'asc' ? a.id - b.id : b.id - a.id;
+        });
+
+        const isHoras = cat.toLowerCase().includes('curso');
+        const tot = list.reduce((acc, c) => acc + (Number(c.dias) || 0), 0);
+
+        // Fila divisoria de categoría
+        bodyRows.push([
+          {
+            content: `${cat.toUpperCase()} (${list.length} registros) - Total: ${tot}${isHoras ? 'h' : ' días'}`,
+            colSpan: 4,
+            styles: { fillColor: [241, 245, 249], fontStyle: 'bold', textColor: [30, 41, 59] }
+          }
+        ]);
+
+        list.forEach(r => {
+          const badge = badgeMap[r.id] || '';
+          let diasTexto = `${r.dias}${isHoras ? 'h' : ''}`;
+          if (badge) diasTexto += `  [${badge}]`;
+
+          bodyRows.push([
+            formatDisplayDate(r.fecha),
+            r.dia || '',
+            diasTexto,
+            r.notas || '—'
+          ]);
+        });
+      });
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Cargar e insertar logo de favicon-512x512.png
+      try {
+        const img = new Image();
+        img.src = 'img/favicon-512x512.png';
+        await new Promise((resolve) => {
+          img.onload = resolve;
+          img.onerror = resolve; // si falla la imagen no bloquea el PDF
+        });
+        if (img.complete && img.naturalWidth !== 0) {
+          doc.addImage(img, 'PNG', 14, 11, 12, 12);
+        }
+      } catch (e) {
+        // Silencioso si no carga imagen
+      }
+
+      // Título y subtítulo
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.setTextColor(220, 38, 38);
+      doc.text('Mis Permisos | BSMHuelva', 29, 18);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Listado de Permisos Anuales - Año ${yearFilter} (${filtered.length} registros)`, 29, 23);
+
+      // Tabla vectorial con AutoTable
+      doc.autoTable({
+        startY: 28,
+        head: [['Fecha', 'Día', 'Días / Horas', 'Notas']],
+        body: bodyRows,
+        theme: 'plain',
+        headStyles: {
+          fillColor: [220, 38, 38],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 9
+        },
+        styles: {
+          fontSize: 8.5,
+          cellPadding: 2.5,
+          lineColor: [226, 232, 240],
+          lineWidth: 0.2
+        },
+        columnStyles: {
+          0: { cellWidth: 26, fontStyle: 'bold' },
+          1: { cellWidth: 24 },
+          2: { cellWidth: 38, fontStyle: 'bold' },
+          3: { cellWidth: 'auto' }
+        },
+        margin: { top: 28, left: 14, right: 14 }
+      });
+
+      doc.save(`Mis Permisos - ${yearFilter}.pdf`);
+      showToast('PDF vectorial generado correctamente', 'success');
     }
 
     function formatDisplayDate(iso) {
