@@ -256,12 +256,25 @@
       <!-- SECCIÓN RESUMEN DESQUITES -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-12 bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-indigo-100 bg-indigo-50/40 flex items-center justify-between">
-            <h3 class="font-semibold text-indigo-900 flex items-center gap-2">
-              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              Resumen de Desquites Compensados (Año <span id="dash-year-desquites"></span>)
-            </h3>
-            <button onclick="switchView('desquites')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Ver detalle →</button>
+          <div class="px-4 sm:px-5 py-3.5 border-b border-indigo-100 bg-indigo-50/50 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h3 class="font-bold text-indigo-950 text-sm sm:text-base leading-tight">
+                  Desquites Compensados
+                </h3>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-indigo-700 border border-indigo-200 shadow-2xs whitespace-nowrap">
+                Año <span id="dash-year-desquites" class="ml-1"></span>
+              </span>
+            </div>
+            <button type="button" onclick="switchView('desquites')"
+              class="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:bg-white/80 px-2.5 py-1.5 rounded-xl border border-indigo-200/60 shadow-2xs transition active:scale-95 whitespace-nowrap">
+              <span>Ver detalle</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+            </button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-indigo-100 p-4 bg-white text-center">
             <div class="py-2">
