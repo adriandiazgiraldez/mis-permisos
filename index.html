@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mis Permisos | BSMHuelva</title>
 
   <!-- Favicon estándar para navegadores web -->
@@ -43,7 +43,19 @@
   </script>
 
   <style>
-    body { background-color: #f8fafc; color: #0f172a; }
+    html, body {
+      touch-action: pan-x pan-y;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input, select, textarea, button {
+      font-size: 16px !important; /* Evita que Safari en iOS haga auto zoom-in al pulsar el input */
+    }
+    @media (min-width: 768px) {
+      input, select, textarea, button {
+        font-size: inherit !important;
+      }
+    }
     .tab-active { background-color: #fef2f2; color: #dc2626; font-weight: 600; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -321,10 +333,10 @@
               </div>
             </div>
 
-            <div>
+            <div class="w-full overflow-hidden">
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fecha del permiso *</label>
               <input type="date" id="form-fecha" required onchange="onDateChange()"
-                class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
+                class="w-full max-w-full box-border appearance-none bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
             </div>
 
             <div>
@@ -457,10 +469,10 @@
               </div>
             </div>
 
-            <div id="webtime-date-wrapper" class="opacity-50 pointer-events-none transition">
+            <div id="webtime-date-wrapper" class="w-full overflow-hidden opacity-50 pointer-events-none transition">
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fecha grabación Webtime</label>
               <input type="date" id="form-fecha-webtime"
-                class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
+                class="w-full max-w-full box-border appearance-none bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
             </div>
           </div>
 
@@ -663,52 +675,48 @@
         <div id="year-filter-pills" class="hidden"></div>
       </div>
 
-      <!-- NAVEGADOR DE AÑO: Centrado con contador a la izquierda y PDF + Año actual a la derecha -->
-      <div class="relative flex flex-col md:flex-row items-center justify-between gap-3 py-1.5">
-        <!-- Columna Izquierda: Contador de registros -->
-        <div class="w-full md:w-1/3 flex justify-center md:justify-start order-3 md:order-1">
-          <span id="results-count" class="text-xs text-slate-500 font-medium">Mostrando 0 registros</span>
-        </div>
+      <!-- NAVEGADOR DE AÑO OPTIMIZADO PARA MÓVIL: Selector de año con botones PDF y Año Actual alineados a su derecha -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 py-1">
+        <!-- Contador de registros -->
+        <span id="results-count" class="text-xs text-slate-500 font-medium order-2 sm:order-1 text-center sm:text-left">Mostrando 0 registros</span>
 
-        <!-- Columna Central: Año centrado en la ventana -->
-        <div class="w-full md:w-1/3 flex justify-center order-1 md:order-2">
-          <div class="flex items-center bg-white border border-slate-200/90 rounded-2xl shadow-sm px-1.5 py-1">
+        <!-- Fila unificada: < 2026 > + PDF + Año Actual juntos -->
+        <div class="flex items-center justify-center gap-2 order-1 sm:order-2 flex-wrap">
+          <!-- Control < Año > -->
+          <div class="flex items-center bg-white border border-slate-200/90 rounded-2xl shadow-sm px-1 py-0.5">
             <button type="button" onclick="stepHistoryYear(-1)" title="Año anterior"
-              class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
 
             <button type="button" id="history-year-display" onclick="openYearSelectorModal()"
               title="Haz clic para seleccionar otro año"
-              class="px-4 py-1 text-xl md:text-2xl font-black text-bsmh-600 tracking-tight hover:bg-slate-50 rounded-xl transition cursor-pointer select-none">
+              class="px-3 py-0.5 text-lg md:text-xl font-black text-bsmh-600 tracking-tight hover:bg-slate-50 rounded-xl transition cursor-pointer select-none">
               2026
             </button>
 
             <button type="button" onclick="stepHistoryYear(1)" title="Año siguiente"
-              class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
               </svg>
             </button>
           </div>
-        </div>
 
-        <!-- Columna Derecha: Icono Descargar PDF Vectorial y Botón Año Actual -->
-        <div class="w-full md:w-1/3 flex items-center justify-center md:justify-end gap-2 order-2 md:order-3">
-          <!-- Botón Descargar PDF Vectorial -->
-          <button type="button" onclick="downloadPermisosPDF()" title="Descargar permisos en PDF de alta calidad (vectorial)"
-            class="p-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-rose-600 hover:text-rose-700 shadow-sm flex items-center gap-1.5 transition active:scale-95">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <!-- Botón PDF justo a la derecha -->
+          <button type="button" onclick="downloadPermisosPDF()" title="Descargar permisos en PDF"
+            class="h-9 px-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-rose-600 hover:text-rose-700 shadow-sm flex items-center gap-1.5 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <span class="text-xs font-bold text-slate-700">PDF</span>
           </button>
 
-          <!-- Botón Volver al Año Actual -->
+          <!-- Botón Año Actual justo al lado -->
           <button type="button" id="btn-reset-current-year" onclick="goToRealCurrentYear()" title="Volver al año actual"
-            class="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold shadow-sm flex items-center gap-1.5 transition active:scale-95">
+            class="h-9 w-9 sm:w-auto sm:px-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition active:scale-95">
             <svg class="w-4 h-4 text-bsmh-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -3352,6 +3360,16 @@
       toast.classList.remove('hidden');
       setTimeout(() => toast.classList.add('hidden'), 5000);
     }
+
+    // Bloquear gestos de zoom táctil (pellizcar / doble tap) en iOS
+    document.addEventListener('gesturestart', function (e) {
+      e.preventDefault();
+    });
+    document.addEventListener('touchmove', function (e) {
+      if (e.scale !== undefined && e.scale !== 1) {
+        e.preventDefault();
+      }
+    }, { passive: false });
   </script>
 </body>
 </html>
