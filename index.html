@@ -713,7 +713,7 @@
                 <th class="px-4 py-3 font-semibold">Día</th>
                 <th class="px-3 py-3 text-center font-semibold">Días</th>
                 <th class="px-4 py-3 font-semibold">Notas</th>
-                <th class="px-2 py-3 text-center font-semibold w-10">Copiar</th>
+                <th class="px-2 py-3 text-center font-semibold w-10"></th>
                 <th class="px-3 py-3 text-center font-semibold">Webtime</th>
                 <th class="px-4 py-3 text-right font-semibold">Acciones</th>
               </tr>
@@ -2479,39 +2479,62 @@
       const listContainer = document.getElementById('year-modal-list');
       if (!modal || !listContainer) return;
 
-      const realCurrentYear = new Date().getFullYear();
-      const yearsSet = new Set([realCurrentYear]);
-      state.records.forEach(r => { if (r.anio) yearsSet.add(Number(r.anio)); });
-      Object.keys(state.configByYear || {}).forEach(y => yearsSet.add(Number(y)));
-      
-      // Añadir margen de +/- 2 años para que siempre haya opciones disponibles
-      for (let y = realCurrentYear - 2; y <= realCurrentYear + 2; y++) {
-        yearsSet.add(y);
+      // Filtrar únicamente los años que tienen al menos 1 registro guardado
+      const yearsWithRecords = new Set();
+      state.records.forEach(r => {
+        if (r.anio) yearsWithRecords.add(Number(r.anio));
+      });
+
+      const sortedYears = Array.from(yearsWithRecords).sort((a, b) => b - a);
+
+      if (sortedYears.length === 0) {
+        listContainer.innerHTML = `<p class="col-span-2 text-center text-xs text-slate-400 py-3">No hay registros guardados.</p>`;
+      } else {
+        listContainer.innerHTML = sortedYears.map(y => {
+          const isSelected = String(state.historyYearFilter) === String(y);
+          return `
+            <button type="button" onclick="selectYearFromModal(${y})"
+              class="py-2.5 px-3 rounded-xl text-sm font-bold transition text-center ${
+                isSelected 
+                  ? 'bg-bsmh-600 text-white shadow-sm' 
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95'
+              }">
+              ${y}
+            </button>
+          `;
+        }).join('');
       }
 
-      const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
-
-      listContainer.innerHTML = sortedYears.map(y => {
-        const isSelected = String(state.historyYearFilter) === String(y);
-        return `
-          <button type="button" onclick="selectYearFromModal(${y})"
-            class="py-2 px-3 rounded-xl text-sm font-bold transition text-center ${
-              isSelected 
-                ? 'bg-bsmh-600 text-white shadow-sm' 
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }">
-            ${y}
-          </button>
-        `;
-      }).join('');
-
+      // Bloquear scroll de la pantalla de fondo
+      document.body.classList.add('overflow-hidden');
       modal.classList.remove('hidden');
     }
 
     function closeYearSelectorModal() {
       const modal = document.getElementById('year-selector-modal');
       if (modal) modal.classList.add('hidden');
+      // Restaurar scroll de la pantalla de fondo
+      document.body.classList.remove('overflow-hidden');
     }
+
+    // Navegación de año con las teclas físicas de flecha izquierda y derecha
+    window.addEventListener('keydown', (e) => {
+      // Ignorar si el usuario está escribiendo en inputs o textareas
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const historialView = document.getElementById('view-historial');
+      // Solo actuar si la vista de historial está visible
+      if (historialView && !historialView.classList.contains('hidden')) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepHistoryYear(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepHistoryYear(1);
+        }
+      }
+    });
 
     function selectYearFromModal(year) {
       closeYearSelectorModal();
@@ -2791,7 +2814,17 @@
                         Webtime: ${r.webtime}
                       </button>
                     </div>
-                    ${r.notas ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg">${escapeHtml(r.notas)}</p>` : ''}
+                    ${r.notas ? `
+                      <div class="relative bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <p class="text-xs text-slate-600 pr-7">${escapeHtml(r.notas)}</p>
+                        <button type="button" onclick="copyNoteInline(this, ${r.id})" title="Copiar notas"
+                          class="absolute right-1.5 bottom-1.5 p-1 rounded-lg text-slate-400 hover:text-bsmh-600 hover:bg-slate-200/70 transition inline-flex items-center justify-center">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                        </button>
+                      </div>
+                    ` : ''}
                     <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
                       <button onclick="editPermiso(${r.id})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg flex items-center gap-1 text-xs font-semibold">
                         ${iconEditSvg} <span>Editar</span>
