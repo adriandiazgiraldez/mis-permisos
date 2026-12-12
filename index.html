@@ -2296,14 +2296,28 @@
       const crDate1 = document.getElementById('form-cruzroja-fecha-1');
       const crDate2 = document.getElementById('form-cruzroja-fecha-2');
       const crEv = document.getElementById('form-cruzroja-evento-fecha');
+      const w1 = document.getElementById('wrapper-cr-1');
+      const w2 = document.getElementById('wrapper-cr-2');
       const pending = getPendingCruzRoja();
+
+      if (w1) w1.classList.remove('pointer-events-none');
+      if (w2) w2.classList.remove('pointer-events-none');
+
       if (crDate1) {
-        crDate1.value = (pending && pending.fecha1) ? pending.fecha1 : todayISO;
-        crDate1.readOnly = !!(pending && pending.fecha1);
-        if (pending && pending.fecha1) crDate1.classList.add('bg-slate-100', 'cursor-not-allowed');
-        else crDate1.classList.remove('bg-slate-100', 'cursor-not-allowed');
+        const lockPending = !!(pending && pending.fecha1);
+        crDate1.value = lockPending ? pending.fecha1 : todayISO;
+        crDate1.readOnly = lockPending;
+        crDate1.classList.toggle('bg-slate-100', lockPending);
+        crDate1.classList.toggle('text-slate-500', lockPending);
+        crDate1.classList.toggle('cursor-not-allowed', lockPending);
+        crDate1.classList.toggle('bg-white', !lockPending);
       }
-      if (crDate2) crDate2.value = '';
+      if (crDate2) {
+        crDate2.value = '';
+        crDate2.readOnly = false;
+        crDate2.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+        crDate2.classList.add('bg-white');
+      }
       if (crEv) crEv.value = (pending && pending.iso) ? pending.iso : '';
 
       setWebtime('NO');
@@ -2340,16 +2354,34 @@
         const tramo = is2 ? '2/2' : '1/2';
         document.getElementById('form-cruzroja-tramo').value = tramo;
 
+        const pairs = getCruzRojaPairs(rec.anio);
+        const pair = pairs.find(p => (p.rec1 && p.rec1.id === rec.id) || (p.rec2 && p.rec2.id === rec.id));
+
         const c1 = document.getElementById('form-cruzroja-fecha-1');
         const c2 = document.getElementById('form-cruzroja-fecha-2');
+        const w1 = document.getElementById('wrapper-cr-1');
+        const w2 = document.getElementById('wrapper-cr-2');
+
         if (c1) {
-          c1.readOnly = false;
-          c1.classList.remove('bg-slate-100', 'cursor-not-allowed');
-          c1.value = tramo === '1/2' ? rec.fecha : '';
+          c1.value = (tramo === '1/2') ? rec.fecha : ((pair && pair.rec1) ? pair.rec1.fecha : '');
+          const lock1 = (tramo !== '1/2');
+          c1.readOnly = lock1;
+          c1.classList.toggle('bg-slate-100', lock1);
+          c1.classList.toggle('text-slate-500', lock1);
+          c1.classList.toggle('cursor-not-allowed', lock1);
+          c1.classList.toggle('bg-white', !lock1);
         }
         if (c2) {
-          c2.value = tramo === '2/2' ? rec.fecha : '';
+          c2.value = (tramo === '2/2') ? rec.fecha : ((pair && pair.rec2) ? pair.rec2.fecha : '');
+          const lock2 = (tramo !== '2/2');
+          c2.readOnly = lock2;
+          c2.classList.toggle('bg-slate-100', lock2);
+          c2.classList.toggle('text-slate-500', lock2);
+          c2.classList.toggle('cursor-not-allowed', lock2);
+          c2.classList.toggle('bg-white', !lock2);
         }
+        if (w1) w1.classList.toggle('pointer-events-none', tramo !== '1/2');
+        if (w2) w2.classList.toggle('pointer-events-none', tramo !== '2/2');
 
         // Extraer la fecha del concierto de las notas ("por el ... DD/MM/AAAA"); si no existe, usar la fecha del permiso
         const evInput = document.getElementById('form-cruzroja-evento-fecha');
