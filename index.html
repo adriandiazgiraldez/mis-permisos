@@ -2835,6 +2835,18 @@
       doc.setTextColor(71, 85, 105);
       doc.text(`Listado de Permisos Anuales - Año ${yearFilter} (${filtered.length} registros)`, 29, 23);
 
+      // Generar fecha y hora actual en español
+      const ahora = new Date();
+      const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const diaTxt = diasSemana[ahora.getDay()];
+      const diaNum = ahora.getDate();
+      const mesTxt = meses[ahora.getMonth()];
+      const anioNum = ahora.getFullYear();
+      const horasStr = String(ahora.getHours()).padStart(2, '0');
+      const minStr = String(ahora.getMinutes()).padStart(2, '0');
+      const footerTexto = `Última actualización: ${diaTxt}, ${diaNum} de ${mesTxt} de ${anioNum} - ${horasStr}:${minStr} horas.`;
+
       // Tabla vectorial con AutoTable
       doc.autoTable({
         startY: 28,
@@ -2859,8 +2871,27 @@
           2: { cellWidth: 38, fontStyle: 'bold' },
           3: { cellWidth: 'auto' }
         },
-        margin: { top: 28, left: 14, right: 14 }
+        margin: { top: 28, left: 14, right: 14, bottom: 16 }
       });
+
+      // Pie de página en todas las hojas: fecha/hora centrada y paginación (1/3, 2/3...) a la derecha
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        const pageSize = doc.internal.pageSize;
+        const pageWidth = pageSize.width ? pageSize.width : pageSize.getWidth();
+        const pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139); // Slate 500
+
+        // Texto centrado
+        doc.text(footerTexto, pageWidth / 2, pageHeight - 9, { align: 'center' });
+
+        // Paginación a la derecha
+        doc.text(`${i}/${totalPages}`, pageWidth - 14, pageHeight - 9, { align: 'right' });
+      }
 
       doc.save(`Mis Permisos - ${yearFilter}.pdf`);
       showToast('PDF vectorial generado correctamente', 'success');
