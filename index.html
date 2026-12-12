@@ -327,9 +327,9 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Año *</label>
               <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
-                <button type="button" onclick="stepNumber('form-anio', -1)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
-                <input type="number" id="form-anio" required class="w-full text-center py-2 text-sm font-semibold focus:outline-none" onchange="updateFormAvailability()" />
-                <button type="button" onclick="stepNumber('form-anio', 1)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
+                <button type="button" onclick="stepFormYear(-1)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
+                <input type="number" id="form-anio" required class="w-full text-center py-2 text-sm font-semibold focus:outline-none" onchange="onFormYearChange()" />
+                <button type="button" onclick="stepFormYear(1)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
               </div>
             </div>
 
@@ -1675,33 +1675,47 @@
     // FORMULARIO DINÁMICO
     // ==========================================
     function initFormPills() {
-      const anio = Number(document.getElementById('form-anio') ? document.getElementById('form-anio').value : state.selectedYear) || state.selectedYear;
+      const anioEl = document.getElementById('form-anio');
+      const anio = (anioEl && anioEl.value) ? Number(anioEl.value) : state.selectedYear;
       const editId = Number(document.getElementById('form-id') ? document.getElementById('form-id').value : 0) || null;
       const config = getActiveConfigForYear(anio);
       const container = document.getElementById('tipo-pills-container');
       if (!container) return;
 
+      const currentSelectedTipo = document.getElementById('form-tipo') ? document.getElementById('form-tipo').value : '';
+
       const visibleConfig = config.filter(item => {
-        if (item.cupo <= 0) return true;
+        // Siempre mostrar los desquites y tipos con cupo dinámico
+        if (item.cupo <= 0 || item.tipo.toLowerCase().includes('desquite')) return true;
         let consumidos = 0;
         state.records.forEach(r => {
-          if (r.tipo === item.tipo && r.anio === anio && r.id !== editId) {
+          if (r.tipo === item.tipo && Number(r.anio) === anio && r.id !== editId) {
             consumidos += Number(r.dias) || 0;
           }
         });
-        return (item.cupo - consumidos) > 0;
+        // Si ya está consumido pero es el tipo que el usuario tenía seleccionado, permitir verlo
+        return (item.cupo - consumidos) > 0 || item.tipo === currentSelectedTipo;
       });
 
-      container.innerHTML = visibleConfig.map(item => `
-        <button type="button" data-tipo="${escapeHtml(item.tipo)}" data-unidad="${item.unidad}" onclick="selectTipoPermiso('${escapeHtml(item.tipo)}')"
-          class="tipo-pill px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition">
-          ${escapeHtml(item.tipo)} ${item.unidad === 'horas' ? '<span class="text-[10px] text-blue-500 font-bold ml-1">(Horas)</span>' : ''}
-        </button>
-      `).join('');
+      container.innerHTML = visibleConfig.map(item => {
+        const isSelected = item.tipo === currentSelectedTipo;
+        return `
+          <button type="button" data-tipo="${escapeHtml(item.tipo)}" data-unidad="${item.unidad}" onclick="selectTipoPermiso('${escapeHtml(item.tipo)}')"
+            class="tipo-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm transition ${
+              isSelected 
+                ? 'border border-bsmh-600 font-semibold text-white bg-bsmh-600 shadow-sm' 
+                : 'border border-slate-200 font-medium text-slate-700 bg-white hover:bg-slate-50'
+            }">
+            ${escapeHtml(item.tipo)} ${item.unidad === 'horas' ? '<span class="text-[10px] text-blue-500 font-bold ml-1">(Horas)</span>' : ''}
+          </button>
+        `;
+      }).join('');
     }
 
     function selectTipoPermiso(tipo) {
+      const prevTipo = document.getElementById('form-tipo').value;
       document.getElementById('form-tipo').value = tipo;
+
       document.querySelectorAll('.tipo-pill').forEach(btn => {
         if (btn.dataset.tipo === tipo) {
           btn.className = 'tipo-pill px-3.5 py-2 rounded-xl border border-bsmh-600 text-xs sm:text-sm font-semibold text-white bg-bsmh-600 shadow-sm transition';
@@ -1712,13 +1726,27 @@
 
       const isEditing = !!document.getElementById('form-id').value;
       const isDesquite = tipo.toLowerCase().includes('desquite');
+      const isCurso = tipo.toLowerCase().includes('curso');
+      const isFestivo = tipo.toLowerCase().includes('festivo');
       const modWrapper = document.getElementById('desquite-modalidad-wrapper');
       const crWrapper = document.getElementById('cruzroja-compensar-wrapper');
+      const notasEl = document.getElementById('form-notas');
+
+      // Limpiar notas automáticas anteriores si cambiamos a un tipo que no genera notas por defecto
+      if (!isEditing && prevTipo && prevTipo !== tipo) {
+        const txt = notasEl.value.trim();
+        const esNotaAutoCurso = /^Disfrute de \d+(\.\d+)?h por cursos de formación\.$/i.test(txt);
+        const esNotaAutoFestivo = /^Compensa festivo:/i.test(txt);
+        const esNotaAutoCruzRoja = /Concierto de Cruz Roja en el Hospital/i.test(txt);
+
+        if (esNotaAutoCurso || esNotaAutoFestivo || esNotaAutoCruzRoja) {
+          notasEl.value = '';
+        }
+      }
 
       if (modWrapper) {
         if (isDesquite) {
           modWrapper.classList.remove('hidden');
-          // Si estamos editando o ya era Cruz Roja, mantenerla; si no, Normal por defecto
           const currentMod = tipo.toLowerCase().includes('cruz roja') ? 'Cruz Roja' : 'Normal';
           setDesquiteModalidad(currentMod, false);
         } else {
@@ -1728,12 +1756,16 @@
       }
 
       if (!isEditing) {
-        if (tipo.toLowerCase().includes('curso')) {
+        if (isCurso) {
           applyCursoDefaultHours();
-        } else if ([6, 7].includes(Number(document.getElementById('form-dias').value))) {
-          document.getElementById('form-dias').value = 1;
+        } else {
+          // Si veníamos de Cursos de Formación (que pone 6 o 7 horas), reajustar los días a 1
+          if ([6, 7].includes(Number(document.getElementById('form-dias').value))) {
+            document.getElementById('form-dias').value = 1;
+          }
         }
       }
+
       updateFestivoCompensarOptions();
       checkProrrogaAsuntosPropios();
       updateFormAvailability();
@@ -2289,6 +2321,29 @@
       switchView('historial');
     }
 
+    function stepFormYear(delta) {
+      const el = document.getElementById('form-anio');
+      const val = Number(el.value) || new Date().getFullYear();
+      el.value = Math.max(2000, val + delta);
+      onFormYearChange();
+    }
+
+    function onFormYearChange() {
+      initFormPills();
+      const currentTipo = document.getElementById('form-tipo').value;
+      const config = getActiveConfigForYear(Number(document.getElementById('form-anio').value));
+      const stillExists = config.some(c => c.tipo === currentTipo);
+
+      if (stillExists) {
+        selectTipoPermiso(currentTipo);
+      } else {
+        const firstPill = document.querySelector('#tipo-pills-container .tipo-pill');
+        if (firstPill) selectTipoPermiso(firstPill.dataset.tipo);
+        else document.getElementById('form-tipo').value = '';
+      }
+      updateFormAvailability();
+    }
+
     function onDateChange() {
       const dateVal = document.getElementById('form-fecha').value;
       if (!dateVal) {
@@ -2299,6 +2354,20 @@
       const dt = new Date(y, m - 1, d);
       const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       document.getElementById('form-dia').value = days[dt.getDay()];
+
+      const isEditing = !!document.getElementById('form-id').value;
+      const currentFormAnio = Number(document.getElementById('form-anio').value);
+
+      // Si no estamos editando y el año de la fecha seleccionada es distinto al año del formulario, sincronizarlo
+      if (!isEditing && y !== currentFormAnio) {
+        // Solo respetamos si es prórroga de asuntos propios del 1 al 15 de enero
+        const isProrroga = (m === 1 && d <= 15 && document.getElementById('form-tipo').value === 'Asuntos Propios');
+        if (!isProrroga) {
+          document.getElementById('form-anio').value = y;
+          initFormPills();
+        }
+      }
+
       const wtInput = document.getElementById('form-fecha-webtime');
       if (wtInput) {
         wtInput.max = dateVal;
