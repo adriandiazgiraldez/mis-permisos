@@ -469,7 +469,7 @@
               </div>
             </div>
 
-            <div id="webtime-date-wrapper" class="w-full overflow-hidden opacity-50 pointer-events-none transition">
+            <div id="webtime-date-wrapper" class="hidden w-full overflow-hidden transition">
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fecha grabación Webtime</label>
               <input type="date" id="form-fecha-webtime"
                 class="w-full max-w-full box-border appearance-none bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-bsmh-500" />
@@ -2327,7 +2327,7 @@
       if (val === 'SI') {
         btnSi.className = 'py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow-sm transition';
         btnNo.className = 'py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition';
-        dateWrap.classList.remove('opacity-50', 'pointer-events-none');
+        dateWrap.classList.remove('hidden');
         const fechaPermiso = document.getElementById('form-fecha').value;
         if (fechaPermiso) dateInput.max = fechaPermiso;
         else dateInput.removeAttribute('max');
@@ -2341,7 +2341,7 @@
       } else {
         btnNo.className = 'py-2 rounded-lg text-sm font-bold bg-bsmh-600 text-white shadow-sm transition';
         btnSi.className = 'py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition';
-        dateWrap.classList.add('opacity-50', 'pointer-events-none');
+        dateWrap.classList.add('hidden');
         dateInput.value = '';
       }
     }
@@ -3351,14 +3351,20 @@
       document.getElementById('progress-overlay').classList.add('hidden');
     }
 
+    let toastTimeout = null;
     function showToast(msg, type = 'info') {
       const toast = document.getElementById('toast');
       const inner = document.getElementById('toast-inner');
       const colors = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-slate-800' };
-      inner.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2 ${colors[type] || colors.info}`;
+      inner.className = `px-3.5 py-2 rounded-xl shadow-lg text-xs font-semibold text-white flex items-center gap-2 ${colors[type] || colors.info}`;
       inner.textContent = msg;
       toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 5000);
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      // Duración rápida: 1.2 segundos para que no moleste en pantalla
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 1200);
     }
 
     // Bloquear gestos de zoom táctil (pellizcar / doble tap) en iOS
