@@ -879,10 +879,10 @@
     }
 
     function toggleCategoryCollapse(catName) {
-      // En modo completa, por defecto inician plegadas (true). Invertimos el estado.
+      // Por defecto inician plegadas (true). Invertimos el estado tanto en web como en móvil.
       const isCurrentlyCollapsed = state.collapsedCategories[catName] !== undefined 
         ? state.collapsedCategories[catName] 
-        : (state.mobileViewMode === 'completa');
+        : true;
       state.collapsedCategories[catName] = !isCurrentlyCollapsed;
       renderHistory();
     }
@@ -3206,13 +3206,24 @@
           </div>
         `;
 
-        // Fila insignia superior que separa y encabeza la categoría con sus flechas de ordenación
+        // En la versión web (y en móvil completa), las categorías inician plegadas por defecto
+        const isCollapsedWeb = state.collapsedCategories[catName] !== undefined ? state.collapsedCategories[catName] : true;
+
+        // Fila insignia superior que encabeza la categoría con flecha para plegar/desplegar
         tableHtml += `
           <tr class="bg-slate-50/90 border-t-2 border-slate-200">
             <td colspan="7" class="px-4 py-2.5">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                  <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide ${tipoColorClass}">
+                  <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catName)}')"
+                    title="${isCollapsedWeb ? 'Desplegar categoría' : 'Plegar categoría'}"
+                    class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs transition">
+                    <svg class="w-4 h-4 transform transition-transform duration-200 ${isCollapsedWeb ? '-rotate-90' : 'rotate-0'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide cursor-pointer select-none ${tipoColorClass}"
+                    onclick="toggleCategoryCollapse('${escapeHtml(catName)}')">
                     ${escapeHtml(catName)}
                   </span>
                   ${catSortButtonsHtml}
@@ -3226,46 +3237,49 @@
           </tr>
         `;
 
-        tableHtml += catRecords.map(r => {
-          const counterBadge = badgeMap[r.id] || '';
-          return `
-            <tr class="hover:bg-slate-50/90 transition">
-              <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
-              <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
-              <td class="px-3 py-3 text-center">
-                <div class="inline-flex items-center gap-1.5">
-                  <span class="font-bold text-slate-800">${r.dias}${isHoras ? 'h' : ''}</span>
-                  ${counterBadge ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100">${counterBadge}</span>` : ''}
-                </div>
-              </td>
-              <td class="px-4 py-3 text-slate-600 max-w-[260px] truncate" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas) || '—'}</td>
-              <td class="px-2 py-3 text-center">
-                ${r.notas ? `
-                  <button type="button" onclick="copyNoteInline(this, ${r.id})" title="Copiar notas"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-bsmh-600 hover:bg-slate-100 transition inline-flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
+        // Las filas de registros solo se dibujan si la categoría está desplegada
+        if (!isCollapsedWeb) {
+          tableHtml += catRecords.map(r => {
+            const counterBadge = badgeMap[r.id] || '';
+            return `
+              <tr class="hover:bg-slate-50/90 transition animate-fade">
+                <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${formatDisplayDate(r.fecha)}</td>
+                <td class="px-4 py-3 text-slate-600">${escapeHtml(r.dia)}</td>
+                <td class="px-3 py-3 text-center">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span class="font-bold text-slate-800">${r.dias}${isHoras ? 'h' : ''}</span>
+                    ${counterBadge ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-bsmh-50 text-bsmh-700 border border-bsmh-100">${counterBadge}</span>` : ''}
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-slate-600 max-w-[260px] truncate" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas) || '—'}</td>
+                <td class="px-2 py-3 text-center">
+                  ${r.notas ? `
+                    <button type="button" onclick="copyNoteInline(this, ${r.id})" title="Copiar notas"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-bsmh-600 hover:bg-slate-100 transition inline-flex items-center justify-center">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                    </button>
+                  ` : '<span class="text-slate-300 text-xs">—</span>'}
+                </td>
+                <td class="px-3 py-3 text-center">
+                  <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')" title="Clic para cambiar estado Webtime"
+                    class="px-2.5 py-1 rounded-full text-xs font-bold transition ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                    ${r.webtime}
                   </button>
-                ` : '<span class="text-slate-300 text-xs">—</span>'}
-              </td>
-              <td class="px-3 py-3 text-center">
-                <button onclick="quickToggleWebtime(${r.id}, '${r.webtime === 'SI' ? 'NO' : 'SI'}')" title="Clic para cambiar estado Webtime"
-                  class="px-2.5 py-1 rounded-full text-xs font-bold transition ${r.webtime === 'SI' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
-                  ${r.webtime}
-                </button>
-              </td>
-              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition inline-flex items-center justify-center" title="Editar">
-                  ${iconEditSvg}
-                </button>
-                <button onclick="confirmDelete(${r.id})" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center" title="Eliminar">
-                  ${iconDeleteSvg}
-                </button>
-              </td>
-            </tr>
-          `;
-        }).join('');
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                  <button onclick="editPermiso(${r.id})" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition inline-flex items-center justify-center" title="Editar">
+                    ${iconEditSvg}
+                  </button>
+                  <button onclick="confirmDelete(${r.id})" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center" title="Eliminar">
+                    ${iconDeleteSvg}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
 
         const isCompleta = state.mobileViewMode === 'completa';
         // En modo completa, por defecto inician plegadas a menos que se hayan pulsado
