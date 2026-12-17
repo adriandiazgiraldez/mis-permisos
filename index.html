@@ -452,6 +452,33 @@
             </div>
           </div>
 
+          <div id="horas-dias-row" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+            <div>
+              <label id="lbl-solicitados" class="block text-xs font-semibold text-slate-600 mb-1.5">Días Solicitados *</label>
+              <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
+                <button type="button" onclick="stepNumber('form-dias', -1, 0)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
+                <input type="number" id="form-dias" step="any" min="0" value="1" required oninput="updateFormAvailability(true)"
+                  class="w-full text-center py-2 text-sm font-semibold focus:outline-none" />
+                <button type="button" onclick="stepNumber('form-dias', 1, 0)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
+              </div>
+              <p id="dias-warning" class="hidden text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                ⚠️ Superas el cupo disponible
+              </p>
+            </div>
+
+            <div>
+              <label id="lbl-consumidos" class="block text-xs font-semibold text-slate-500 mb-1.5">Consumidos</label>
+              <input type="text" id="form-consumidos" readonly value="0"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 font-semibold text-center" />
+            </div>
+
+            <div>
+              <label id="lbl-disponibles" class="block text-xs font-semibold text-slate-500 mb-1.5">Disponibles</label>
+              <input type="text" id="form-disponibles" readonly value="0"
+                class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-sm text-emerald-700 font-bold text-center" />
+            </div>
+          </div>
+
           <!-- Selector de modalidad Descanso 12 horas -->
           <div id="descanso12-wrapper" class="hidden p-3.5 bg-cyan-50/70 border border-cyan-200 rounded-xl space-y-3">
             <label class="block text-xs font-bold text-cyan-900">Situación del Descanso 12 horas</label>
@@ -494,33 +521,6 @@
                 <input type="time" id="d12-consumo-salida" value="" onchange="onDescanso12ConsumoTimeChange(false)"
                   class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-semibold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
               </div>
-            </div>
-          </div>
-
-          <div id="horas-dias-row" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-            <div>
-              <label id="lbl-solicitados" class="block text-xs font-semibold text-slate-600 mb-1.5">Días Solicitados *</label>
-              <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
-                <button type="button" onclick="stepNumber('form-dias', -1, 0)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
-                <input type="number" id="form-dias" step="any" min="0" value="1" required oninput="updateFormAvailability()"
-                  class="w-full text-center py-2 text-sm font-semibold focus:outline-none" />
-                <button type="button" onclick="stepNumber('form-dias', 1, 0)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
-              </div>
-              <p id="dias-warning" class="hidden text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
-                ⚠️ Superas el cupo disponible
-              </p>
-            </div>
-
-            <div>
-              <label id="lbl-consumidos" class="block text-xs font-semibold text-slate-500 mb-1.5">Consumidos</label>
-              <input type="text" id="form-consumidos" readonly value="0"
-                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 font-semibold text-center" />
-            </div>
-
-            <div>
-              <label id="lbl-disponibles" class="block text-xs font-semibold text-slate-500 mb-1.5">Disponibles</label>
-              <input type="text" id="form-disponibles" readonly value="0"
-                class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-sm text-emerald-700 font-bold text-center" />
             </div>
           </div>
 
@@ -1998,6 +1998,18 @@
       }
     }
 
+    function getDescanso12BolsaDisponible(anio, editId) {
+      let sumadas = 0, gastadas = 0;
+      state.records.forEach(r => {
+        if (String(r.tipo || '').toLowerCase().includes('descanso 12') && r.anio === anio && r.id !== editId) {
+          const val = Number(r.dias) || 0;
+          if (val > 0) sumadas += val;
+          else if (val < 0) gastadas += Math.abs(val);
+        }
+      });
+      return Number(Math.max(0, sumadas - gastadas).toFixed(2));
+    }
+
     function onDescanso12ConsumoTimeChange(autoCalcFin = false) {
       const entEl = document.getElementById('d12-consumo-entrada');
       const salEl = document.getElementById('d12-consumo-salida');
@@ -2007,7 +2019,6 @@
       const entVal = entEl ? entEl.value : '';
       if (!entVal) {
         if (salEl && autoCalcFin) salEl.value = '';
-        diasEl.value = 0;
         notasEl.value = '';
         updateFormAvailability();
         return;
@@ -2018,17 +2029,14 @@
       if (autoCalcFin && salEl) {
         const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
         const editId = Number(document.getElementById('form-id').value) || null;
-        let sumadas = 0, gastadas = 0;
-        state.records.forEach(r => {
-          if (String(r.tipo || '').toLowerCase().includes('descanso 12') && r.anio === anio && r.id !== editId) {
-            const val = Number(r.dias) || 0;
-            if (val > 0) sumadas += val;
-            else if (val < 0) gastadas += Math.abs(val);
-          }
-        });
-        const dispBolsa = Number(Math.max(0, sumadas - gastadas).toFixed(2));
-        if (dispBolsa > 0) {
-          const finMin = (eh * 60 + em) + Math.round(dispBolsa * 60);
+        const dispBolsa = getDescanso12BolsaDisponible(anio, editId);
+        let horasUsar = Number(diasEl.value) || 0;
+        if (horasUsar <= 0 && dispBolsa > 0) {
+          horasUsar = dispBolsa;
+          diasEl.value = horasUsar;
+        }
+        if (horasUsar > 0) {
+          const finMin = (eh * 60 + em) + Math.round(horasUsar * 60);
           const fh = String(Math.floor(finMin / 60) % 24).padStart(2, '0');
           const fm = String(finMin % 60).padStart(2, '0');
           salEl.value = `${fh}:${fm}`;
@@ -2037,7 +2045,6 @@
 
       const salVal = salEl ? salEl.value : '';
       if (!salVal) {
-        diasEl.value = 0;
         notasEl.value = '';
         updateFormAvailability();
         return;
@@ -2907,7 +2914,7 @@
       const el = document.getElementById(inputId);
       const val = Number(el.value) || 0;
       el.value = Math.max(min, val + delta);
-      updateFormAvailability();
+      updateFormAvailability(true);
     }
 
     function setWebtime(val) {
@@ -2939,7 +2946,7 @@
       }
     }
 
-    function updateFormAvailability() {
+    function updateFormAvailability(fromUserInput = false) {
       const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
       const tipo = document.getElementById('form-tipo').value;
       const editId = Number(document.getElementById('form-id').value) || null;
@@ -2978,8 +2985,17 @@
         else warning.classList.add('hidden');
         if (d12CurrentModo === 'consumir') {
           const notasEl = document.getElementById('form-notas');
-          const entVal = document.getElementById('d12-consumo-entrada') ? document.getElementById('d12-consumo-entrada').value : '';
-          const salVal = document.getElementById('d12-consumo-salida') ? document.getElementById('d12-consumo-salida').value : '';
+          const entEl = document.getElementById('d12-consumo-entrada');
+          const salEl = document.getElementById('d12-consumo-salida');
+          const entVal = entEl ? entEl.value : '';
+          if (fromUserInput && entVal && salEl && solicitados >= 0) {
+            const [eh, em] = entVal.split(':').map(Number);
+            const finMin = (eh * 60 + em) + Math.round(solicitados * 60);
+            const fh = String(Math.floor(finMin / 60) % 24).padStart(2, '0');
+            const fm = String(finMin % 60).padStart(2, '0');
+            salEl.value = `${fh}:${fm}`;
+          }
+          const salVal = salEl ? salEl.value : '';
           if (entVal && salVal && (!notasEl.value || /^Consumo de \d+(\.\d+)?h de bolsa/.test(notasEl.value.trim()))) {
             notasEl.value = `Consumo de ${solicitados}h de bolsa (Descanso 12h). Horario compensado: ${entVal}h a ${salVal}h.`;
           }
@@ -3041,6 +3057,15 @@
 
       let finalDias = Number(document.getElementById('form-dias').value);
       if (tipo.toLowerCase().includes('descanso 12') && d12CurrentModo === 'consumir') {
+        const anioForm = Number(document.getElementById('form-anio').value) || state.selectedYear;
+        const editIdForm = Number(document.getElementById('form-id').value) || null;
+        const dispBolsa = getDescanso12BolsaDisponible(anioForm, editIdForm);
+        if (finalDias <= 0) {
+          return showToast('Indica cuántas horas deseas consumir de tu bolsa.', 'error');
+        }
+        if (finalDias > dispBolsa) {
+          return showToast(`No puedes consumir ${finalDias}h porque solo tienes ${dispBolsa}h disponibles en tu bolsa.`, 'error');
+        }
         finalDias = -Math.abs(finalDias);
       }
 
