@@ -485,13 +485,13 @@
 
             <div id="d12-consumir-horario-row" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Hora entrada (trabajada)</label>
-                <input type="time" id="d12-consumo-entrada" value="09:30" onchange="onDescanso12ConsumoTimeChange()"
+                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Inicio compensación</label>
+                <input type="time" id="d12-consumo-entrada" value="" onchange="onDescanso12ConsumoTimeChange(true)"
                   class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-semibold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Hora salida (trabajada)</label>
-                <input type="time" id="d12-consumo-salida" value="12:00" onchange="onDescanso12ConsumoTimeChange()"
+                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Fin compensación</label>
+                <input type="time" id="d12-consumo-salida" value="" onchange="onDescanso12ConsumoTimeChange(false)"
                   class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-semibold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
               </div>
             </div>
@@ -1998,20 +1998,56 @@
       }
     }
 
-    function onDescanso12ConsumoTimeChange() {
-      const entVal = document.getElementById('d12-consumo-entrada').value || '09:30';
-      const salVal = document.getElementById('d12-consumo-salida').value || '12:00';
+    function onDescanso12ConsumoTimeChange(autoCalcFin = false) {
+      const entEl = document.getElementById('d12-consumo-entrada');
+      const salEl = document.getElementById('d12-consumo-salida');
       const diasEl = document.getElementById('form-dias');
       const notasEl = document.getElementById('form-notas');
 
+      const entVal = entEl ? entEl.value : '';
+      if (!entVal) {
+        if (salEl && autoCalcFin) salEl.value = '';
+        diasEl.value = 0;
+        notasEl.value = '';
+        updateFormAvailability();
+        return;
+      }
+
       const [eh, em] = entVal.split(':').map(Number);
+
+      if (autoCalcFin && salEl) {
+        const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
+        const editId = Number(document.getElementById('form-id').value) || null;
+        let sumadas = 0, gastadas = 0;
+        state.records.forEach(r => {
+          if (String(r.tipo || '').toLowerCase().includes('descanso 12') && r.anio === anio && r.id !== editId) {
+            const val = Number(r.dias) || 0;
+            if (val > 0) sumadas += val;
+            else if (val < 0) gastadas += Math.abs(val);
+          }
+        });
+        const dispBolsa = Number(Math.max(0, sumadas - gastadas).toFixed(2));
+        if (dispBolsa > 0) {
+          const finMin = (eh * 60 + em) + Math.round(dispBolsa * 60);
+          const fh = String(Math.floor(finMin / 60) % 24).padStart(2, '0');
+          const fm = String(finMin % 60).padStart(2, '0');
+          salEl.value = `${fh}:${fm}`;
+        }
+      }
+
+      const salVal = salEl ? salEl.value : '';
+      if (!salVal) {
+        diasEl.value = 0;
+        notasEl.value = '';
+        updateFormAvailability();
+        return;
+      }
+
       const [sh, sm] = salVal.split(':').map(Number);
-      const trabajadasH = Math.max(0, ((sh * 60 + sm) - (eh * 60 + em)) / 60);
-      // Jornada habitual de mañana: 4 horas (09:30 a 13:30)
-      const consumoH = Number(Math.max(0, 4 - trabajadasH).toFixed(2));
+      const consumoH = Number(Math.max(0, ((sh * 60 + sm) - (eh * 60 + em)) / 60).toFixed(2));
 
       diasEl.value = consumoH;
-      notasEl.value = `Consumo de ${consumoH}h de bolsa (Descanso 12h). Horario trabajado: ${entVal}h a ${salVal}h.`;
+      notasEl.value = `Consumo de ${consumoH}h de bolsa (Descanso 12h). Horario compensado: ${entVal}h a ${salVal}h.`;
       updateFormAvailability();
     }
 
@@ -2671,8 +2707,8 @@
       const d12ConsSal = document.getElementById('d12-consumo-salida');
       if (d12Fin) d12Fin.value = '';
       if (d12Ini) d12Ini.value = '09:30';
-      if (d12ConsEnt) d12ConsEnt.value = '09:30';
-      if (d12ConsSal) d12ConsSal.value = '12:00';
+      if (d12ConsEnt) d12ConsEnt.value = '';
+      if (d12ConsSal) d12ConsSal.value = '';
       d12CurrentModo = 'sumar';
       
       const crDate1 = document.getElementById('form-cruzroja-fecha-1');
@@ -2942,10 +2978,10 @@
         else warning.classList.add('hidden');
         if (d12CurrentModo === 'consumir') {
           const notasEl = document.getElementById('form-notas');
-          const entVal = document.getElementById('d12-consumo-entrada') ? document.getElementById('d12-consumo-entrada').value : '09:30';
-          const salVal = document.getElementById('d12-consumo-salida') ? document.getElementById('d12-consumo-salida').value : '12:00';
-          if (!notasEl.value || /^Consumo de \d+(\.\d+)?h de bolsa/.test(notasEl.value.trim())) {
-            notasEl.value = `Consumo de ${solicitados}h de bolsa (Descanso 12h). Horario trabajado: ${entVal}h a ${salVal}h.`;
+          const entVal = document.getElementById('d12-consumo-entrada') ? document.getElementById('d12-consumo-entrada').value : '';
+          const salVal = document.getElementById('d12-consumo-salida') ? document.getElementById('d12-consumo-salida').value : '';
+          if (entVal && salVal && (!notasEl.value || /^Consumo de \d+(\.\d+)?h de bolsa/.test(notasEl.value.trim()))) {
+            notasEl.value = `Consumo de ${solicitados}h de bolsa (Descanso 12h). Horario compensado: ${entVal}h a ${salVal}h.`;
           }
         }
         return;
