@@ -4212,10 +4212,10 @@
       toast.classList.remove('hidden');
 
       if (toastTimeout) clearTimeout(toastTimeout);
-      // Duración rápida: 1.2 segundos para que no moleste en pantalla
+      const duration = type === 'error' ? 3500 : 1500;
       toastTimeout = setTimeout(() => {
         toast.classList.add('hidden');
-      }, 1200);
+      }, duration);
     }
 
     // Bloquear gestos de zoom táctil (pellizcar / doble tap) en iOS
