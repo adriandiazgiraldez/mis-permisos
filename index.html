@@ -468,12 +468,12 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label class="block text-[11px] font-semibold text-cyan-900 mb-1">Fin jornada anterior</label>
+                <label class="block text-[11px] font-semibold text-cyan-900 mb-1">Fin jornada anterior <span id="d12-lbl-fecha-ant" class="font-bold text-cyan-700"></span></label>
                 <input type="time" id="d12-hora-fin" value="" onchange="onDescanso12TimeChange(true)"
                   class="w-full bg-white border border-cyan-300 rounded-xl px-3 py-2 text-xs font-semibold text-center focus:outline-none focus:ring-2 focus:ring-cyan-500" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-cyan-900 mb-1">Inicio día posterior</label>
+                <label class="block text-[11px] font-semibold text-cyan-900 mb-1">Inicio día posterior <span id="d12-lbl-fecha-post" class="font-bold text-cyan-700"></span></label>
                 <input type="time" id="d12-hora-inicio" value="09:30" onchange="onDescanso12TimeChange(false)"
                   class="w-full bg-white border border-cyan-300 rounded-xl px-3 py-2 text-xs font-semibold text-center focus:outline-none focus:ring-2 focus:ring-cyan-500" />
               </div>
@@ -1927,6 +1927,21 @@
       const inicioEl = document.getElementById('d12-hora-inicio');
       const diasEl = document.getElementById('form-dias');
       const notasEl = document.getElementById('form-notas');
+      const fechaPostISO = document.getElementById('form-fecha').value;
+
+      let fechaPostTxt = '';
+      let fechaAntTxt = '';
+      if (fechaPostISO) {
+        const [y, m, d] = fechaPostISO.split('-').map(Number);
+        const dtAnt = new Date(y, m - 1, d - 1);
+        fechaPostTxt = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+        fechaAntTxt = `${String(dtAnt.getDate()).padStart(2, '0')}/${String(dtAnt.getMonth() + 1).padStart(2, '0')}/${dtAnt.getFullYear()}`;
+      }
+
+      const lblAnt = document.getElementById('d12-lbl-fecha-ant');
+      const lblPost = document.getElementById('d12-lbl-fecha-post');
+      if (lblAnt) lblAnt.textContent = fechaAntTxt ? `(${fechaAntTxt})` : '';
+      if (lblPost) lblPost.textContent = fechaPostTxt ? `(${fechaPostTxt})` : '';
 
       if (!finVal) {
         diasEl.value = 0;
@@ -1951,14 +1966,14 @@
           inicioEl.value = `${th}:${tm}`;
         }
         diasEl.value = 0;
-        notasEl.value = `Descanso 12h respetado: Fin jornada ${finVal}h → Inicio día posterior ${inicioEl.value}h (0h a bolsa).`;
+        notasEl.value = `Descanso 12h respetado: Fin ${fechaAntTxt} (${finVal}h) → Inicio ${fechaPostTxt} (${inicioEl.value}h) (0h se suman a la bolsa).`;
       } else {
         const inicioVal = inicioEl.value || '09:30';
         const [ih, im] = inicioVal.split(':').map(Number);
         const inicioMin = ih * 60 + im;
         const diffHoras = Number(Math.max(0, (teoricaMin - inicioMin) / 60).toFixed(2));
         diasEl.value = diffHoras;
-        notasEl.value = `Descanso 12h: Fin jornada ${finVal}h → Inicio día posterior ${inicioVal}h (+${diffHoras}h a bolsa).`;
+        notasEl.value = `Descanso 12h: Fin ${fechaAntTxt} (${finVal}h) → Inicio ${fechaPostTxt} (${inicioVal}h) (+${diffHoras}h se suman a la bolsa).`;
       }
       updateFormAvailability();
     }
@@ -2717,6 +2732,9 @@
       applyCursoDefaultHours();
       checkProrrogaAsuntosPropios();
       updateCruzRojaNoteTemplate();
+      if ((document.getElementById('form-tipo').value || '').toLowerCase().includes('descanso 12')) {
+        onDescanso12TimeChange(d12CurrentModo === 'normal');
+      }
       updateFormAvailability();
     }
 
