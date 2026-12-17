@@ -223,6 +223,7 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Consumidos</p>
           <p id="kpi-consumidos" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+          <p id="kpi-consumidos-d12" class="text-[11px] font-semibold text-cyan-700 mt-0.5 hidden"></p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Disponibles</p>
@@ -327,6 +328,39 @@
           <h3 class="font-semibold text-blue-900 mb-4">Cursos de Formación (Horas)</h3>
           <div class="relative flex-1 min-h-[160px]">
             <canvas id="horasChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILA INFERIOR: DESGLOSE Y GRÁFICO HORIZONTAL DE DESCANSO 12 HORAS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-cyan-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-cyan-100 bg-cyan-50/40 flex items-center justify-between">
+            <h3 class="font-semibold text-cyan-900">Desglose Descanso 12 horas (Horas)</h3>
+            <button type="button" onclick="switchView('descanso12')"
+              class="text-xs font-bold text-cyan-700 hover:text-cyan-900 hover:bg-white/80 px-2.5 py-1 rounded-lg border border-cyan-200 transition">
+              Ver detalle ›
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Tipo de Permiso</th>
+                  <th class="px-3 py-3 text-center font-semibold">Total</th>
+                  <th class="px-3 py-3 text-center font-semibold">Usadas</th>
+                  <th class="px-4 py-3 text-center font-semibold">Disp.</th>
+                </tr>
+              </thead>
+              <tbody id="summary-d12-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-cyan-200/80 shadow-sm p-5 flex flex-col">
+          <h3 class="font-semibold text-cyan-900 mb-4">Descanso 12 horas (Horas)</h3>
+          <div class="relative flex-1 min-h-[160px]">
+            <canvas id="d12Chart"></canvas>
           </div>
         </div>
       </div>
@@ -1019,7 +1053,8 @@
       mobileViewMode: 'simple', // 'simple' (por defecto) o 'completa'
       collapsedCategories: {}, // Registro de categorías plegadas
       chartInstance: null,
-      horasChartInstance: null
+      horasChartInstance: null,
+      d12ChartInstance: null
     };
 
     function toggleMobileViewMode() {
@@ -1628,6 +1663,11 @@
           recordTipo = 'Vacaciones';
         }
 
+        if (recordTipo.toLowerCase().includes('descanso 12')) {
+          if (r.webtime !== 'SI') webtimePending++;
+          return;
+        }
+
         if (!stats[recordTipo]) {
           const isCurso = recordTipo.toLowerCase().includes('curso');
           stats[recordTipo] = { total: 0, consumidos: 0, disponibles: 0, unidad: isCurso ? 'horas' : 'días' };
@@ -1713,6 +1753,7 @@
       const hoursConsumidos = [];
 
       Object.keys(stats).forEach(tipo => {
+        if (tipo.toLowerCase().includes('descanso 12')) return;
         const s = stats[tipo];
         const isHoras = s.unidad === 'horas';
 
@@ -1785,8 +1826,79 @@
       const kpiDispH = document.getElementById('kpi-cursos-disp');
       if (kpiDispH) kpiDispH.textContent = `${Number(cursosDisp.toFixed(2))}h`;
 
+      // Cálculo de Descanso 12 horas (Bolsa en horas)
+      let d12Sumadas = 0, d12Consumidas = 0;
+      state.records.filter(r => r.anio === year && String(r.tipo || '').toLowerCase().includes('descanso 12')).forEach(r => {
+        const h = Number(r.dias) || 0;
+        if (h > 0) d12Sumadas += h;
+        else if (h < 0) d12Consumidas += Math.abs(h);
+      });
+      d12Sumadas = Number(d12Sumadas.toFixed(2));
+      d12Consumidas = Number(d12Consumidas.toFixed(2));
+      const d12Disponibles = Number(Math.max(0, d12Sumadas - d12Consumidas).toFixed(2));
+
+      const kpiD12Sub = document.getElementById('kpi-consumidos-d12');
+      if (kpiD12Sub) {
+        if (d12Sumadas > 0 || d12Consumidas > 0) {
+          kpiD12Sub.textContent = d12Consumidas > 0
+            ? `${d12Consumidas}h consumidas (Descanso 12h)`
+            : `${d12Sumadas}h (Descanso 12h)`;
+          kpiD12Sub.classList.remove('hidden');
+        } else {
+          kpiD12Sub.classList.add('hidden');
+        }
+      }
+
+      const tbodyD12 = document.getElementById('summary-d12-table-body');
+      if (tbodyD12) {
+        tbodyD12.innerHTML = `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 font-medium text-slate-800 flex items-center">
+              Descanso 12 horas
+              <span class="text-[10px] uppercase font-bold text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded ml-1.5">Horas</span>
+            </td>
+            <td class="px-3 py-3 text-center text-blue-600 font-semibold">${d12Sumadas}h</td>
+            <td class="px-3 py-3 text-center text-amber-600 font-semibold">${d12Consumidas}h</td>
+            <td class="px-4 py-3 text-center">
+              <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${d12Disponibles > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                ${d12Disponibles}h
+              </span>
+            </td>
+          </tr>
+        `;
+      }
+
       renderChart(chartLabels, chartDisponibles, chartConsumidos);
       renderHoursChart(hoursLabels, hoursDisponibles, hoursConsumidos);
+      renderD12Chart(d12Disponibles, d12Consumidas);
+    }
+
+    function renderD12Chart(disponibles, consumidas) {
+      const canvas = document.getElementById('d12Chart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (state.d12ChartInstance) state.d12ChartInstance.destroy();
+
+      state.d12ChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Descanso 12 horas'],
+          datasets: [
+            { label: 'Disponibles (h)', data: [disponibles], backgroundColor: '#2563eb', borderRadius: 6 },
+            { label: 'Consumidas (h)', data: [consumidas], backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
     }
 
     function renderChart(labels, disponibles, consumidos) {
