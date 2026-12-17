@@ -1917,6 +1917,8 @@
         } else {
           d12Wrapper.classList.add('hidden');
           if (horasDiasRow) horasDiasRow.classList.remove('hidden');
+          const fechaEl = document.getElementById('form-fecha');
+          if (fechaEl) fechaEl.removeAttribute('min');
         }
       }
 
@@ -1976,6 +1978,11 @@
       if (btnNormal) btnNormal.className = inactiveCls;
       if (btnConsumir) btnConsumir.className = inactiveCls;
 
+      if (modo !== 'consumir') {
+        const fechaEl = document.getElementById('form-fecha');
+        if (fechaEl) fechaEl.removeAttribute('min');
+      }
+
       if (modo === 'sumar') {
         if (btnSumar) btnSumar.className = 'py-2 px-2 rounded-lg transition font-bold bg-white text-cyan-700 shadow-sm';
         if (jornadaRow) jornadaRow.classList.remove('hidden');
@@ -1994,8 +2001,41 @@
         if (jornadaRow) jornadaRow.classList.add('hidden');
         if (consumoRow) consumoRow.classList.remove('hidden');
         if (horasDiasRow) horasDiasRow.classList.remove('hidden');
+        const now = new Date();
+        const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const fechaEl = document.getElementById('form-fecha');
+        if (fechaEl) fechaEl.min = todayISO;
         onDescanso12ConsumoTimeChange();
+        validateDescanso12ConsumoDate(false);
       }
+    }
+
+    function validateDescanso12ConsumoDate(showAlert = true) {
+      const fechaVal = document.getElementById('form-fecha') ? document.getElementById('form-fecha').value : '';
+      if (!fechaVal) return true;
+
+      const now = new Date();
+      const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      if (fechaVal < todayISO) {
+        if (showAlert) showToast('No puedes consumir horas en una fecha anterior a hoy.', 'error');
+        return false;
+      }
+
+      const anio = Number(document.getElementById('form-anio').value) || state.selectedYear;
+      const editId = Number(document.getElementById('form-id').value) || null;
+      const positivos = state.records.filter(r =>
+        String(r.tipo || '').toLowerCase().includes('descanso 12') &&
+        r.anio === anio && r.id !== editId && Number(r.dias) > 0
+      ).sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+      if (positivos.length > 0 && fechaVal < positivos[0].fecha) {
+        if (showAlert) {
+          showToast(`No puedes consumir antes del ${formatDisplayDate(positivos[0].fecha)} (fecha en que generaste las horas).`, 'error');
+        }
+        return false;
+      }
+      return true;
     }
 
     function getDescanso12BolsaDisponible(anio, editId) {
@@ -2054,8 +2094,33 @@
       const consumoH = Number(Math.max(0, ((sh * 60 + sm) - (eh * 60 + em)) / 60).toFixed(2));
 
       diasEl.value = consumoH;
-      notasEl.value = `Consumo de ${consumoH}h de bolsa (Descanso 12h). Horario compensado: ${entVal}h a ${salVal}h.`;
+      notasEl.value = buildDescanso12ConsumoNota(consumoH, entVal, salVal);
       updateFormAvailability();
+    }
+
+    function buildDescanso12ConsumoNota(consumoH, entVal, salVal) {
+      const fechaISO = document.getElementById('form-fecha') ? document.getElementById('form-fecha').value : '';
+      const diaRaw = document.getElementById('form-dia') ? document.getElementById('form-dia').value : '';
+      const diaLower = diaRaw ? diaRaw.toLowerCase() : '';
+      let fechaCorta = '';
+      if (fechaISO) {
+        const p = fechaISO.split('-');
+        if (p.length === 3) fechaCorta = `${p[2]}/${p[1]}/${p[0].slice(-2)}`;
+      }
+      const fechaParte = (diaLower && fechaCorta) ? ` el ${diaLower} ${fechaCorta}` : '';
+
+      let trabTxt = '';
+      if (entVal <= '09:30' && salVal < '13:30') {
+        trabTxt = `De ${salVal}h a 13:30h`;
+      } else if (salVal >= '13:30' && entVal > '09:30') {
+        trabTxt = `De 09:30h a ${entVal}h`;
+      } else if (entVal <= '09:30' && salVal >= '13:30') {
+        trabTxt = 'Ninguno (jornada completa compensada)';
+      } else {
+        trabTxt = `De 09:30h a ${entVal}h y de ${salVal}h a 13:30h`;
+      }
+
+      return `Consumo de ${consumoH}h de bolsa${fechaParte} (Descanso 12h). Horario compensado: De ${entVal}h a ${salVal}h. Horario trabajado: ${trabTxt}.`;
     }
 
     function onDescanso12TimeChange(recalcInicio = false) {
@@ -2905,7 +2970,12 @@
       checkProrrogaAsuntosPropios();
       updateCruzRojaNoteTemplate();
       if ((document.getElementById('form-tipo').value || '').toLowerCase().includes('descanso 12')) {
-        onDescanso12TimeChange(d12CurrentModo === 'normal');
+        if (d12CurrentModo === 'consumir') {
+          validateDescanso12ConsumoDate(true);
+          onDescanso12ConsumoTimeChange(false);
+        } else {
+          onDescanso12TimeChange(d12CurrentModo === 'normal');
+        }
       }
       updateFormAvailability();
     }
@@ -2997,7 +3067,7 @@
           }
           const salVal = salEl ? salEl.value : '';
           if (entVal && salVal && (!notasEl.value || /^Consumo de \d+(\.\d+)?h de bolsa/.test(notasEl.value.trim()))) {
-            notasEl.value = `Consumo de ${solicitados}h de bolsa (Descanso 12h). Horario compensado: ${entVal}h a ${salVal}h.`;
+            notasEl.value = buildDescanso12ConsumoNota(solicitados, entVal, salVal);
           }
         }
         return;
@@ -3057,6 +3127,7 @@
 
       let finalDias = Number(document.getElementById('form-dias').value);
       if (tipo.toLowerCase().includes('descanso 12') && d12CurrentModo === 'consumir') {
+        if (!validateDescanso12ConsumoDate(true)) return;
         const anioForm = Number(document.getElementById('form-anio').value) || state.selectedYear;
         const editIdForm = Number(document.getElementById('form-id').value) || null;
         const dispBolsa = getDescanso12BolsaDisponible(anioForm, editIdForm);
