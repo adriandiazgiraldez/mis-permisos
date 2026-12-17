@@ -68,6 +68,16 @@
       background-color: #ffffff !important;
       padding: 8px 12px;
     }
+    #permiso-form .grid > div {
+      min-width: 0;
+    }
+    input[type="date"], input[type="time"] {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      -webkit-appearance: none;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
@@ -491,7 +501,7 @@
               <label id="lbl-solicitados" class="block text-xs font-semibold text-slate-600 mb-1.5">Días Solicitados *</label>
               <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
                 <button type="button" onclick="stepNumber('form-dias', -1, 0)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">−</button>
-                <input type="number" id="form-dias" step="any" min="0" value="1" required oninput="updateFormAvailability(true)"
+                <input type="number" id="form-dias" inputmode="decimal" step="any" min="0" value="1" required oninput="updateFormAvailability(true)"
                   class="w-full text-center py-2 text-sm font-semibold focus:outline-none" />
                 <button type="button" onclick="stepNumber('form-dias', 1, 0)" class="px-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold">+</button>
               </div>
