@@ -875,8 +875,8 @@
         <span id="info-results-count" class="text-xs text-slate-500 font-medium">Mostrando 0 registros</span>
       </div>
 
-      <!-- LISTADO DE REGISTROS -->
-      <div id="info-list-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden"></div>
+      <!-- LISTADO DE REGISTROS EN TARJETAS INDEPENDIENTES -->
+      <div id="info-list-container" class="space-y-3"></div>
     </section>
 
     <!-- VISTA 3: HISTORIAL / PERMISOS ANUALES (CON BUSCADOR Y BOTÓN "X") -->
@@ -1111,139 +1111,144 @@
     </div>
   </div>
 
-  <!-- MODAL AÑADIR / EDITAR REGISTRO DE INFORMACIÓN -->
-  <div id="info-form-modal" class="fixed inset-0 z-[69] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-fade">
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+  <!-- MODAL AÑADIR / EDITAR REGISTRO DE INFORMACIÓN (ANCHO Y SIN SCROLL) -->
+  <div id="info-form-modal" class="fixed inset-0 z-[69] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[96vh] flex flex-col overflow-hidden animate-fade">
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <h3 id="info-form-title" class="font-bold text-slate-900 text-base">Nuevo Registro de Información</h3>
         <button type="button" onclick="closeInfoFormModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <form id="info-form" onsubmit="saveInfoRecordSubmit(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
+      <form id="info-form" onsubmit="saveInfoRecordSubmit(event)" class="p-4 sm:p-5 overflow-y-auto md:overflow-visible space-y-3 flex-1">
         <input type="hidden" id="info-f-id" value="" />
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Título del apunte *</label>
-          <input type="text" id="info-f-titulo" required placeholder="Ej.: CIRCULAR PERMISOS 2026"
-            oninput="this.value = this.value.toUpperCase()"
-            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-6">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Título del apunte *</label>
+            <input type="text" id="info-f-titulo" required placeholder="Ej.: CIRCULAR PERMISOS 2026"
+              oninput="this.value = this.value.toUpperCase()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="relative" id="info-cat-picker-wrap">
+          <div class="md:col-span-3 relative" id="info-cat-picker-wrap">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría *</label>
             <input type="hidden" id="info-f-categoria" required />
 
-            <!-- Botón del desplegable contrastado -->
             <button type="button" id="info-cat-btn" onclick="toggleInfoCatDropdown()"
-              class="w-full bg-white border-2 border-slate-400 hover:border-slate-500 rounded-xl px-3 py-2 text-sm text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+              class="w-full bg-white border-2 border-slate-400 hover:border-slate-500 rounded-xl px-3 py-1.5 text-sm text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
               <span id="info-cat-btn-text" class="text-slate-400 truncate">Selecciona categoría...</span>
               <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
               </svg>
             </button>
 
-            <!-- Input inline para nueva categoría -->
-            <div id="info-cat-new-wrap" class="hidden mt-1.5 flex items-center gap-1.5">
+            <div id="info-cat-new-wrap" class="hidden flex items-center gap-1.5">
               <input type="text" id="info-cat-new-input" oninput="document.getElementById('info-f-categoria').value = this.value.trim()"
-                placeholder="Escribe nueva categoría..."
+                placeholder="Nueva categoría..."
                 class="w-full bg-white border-2 border-blue-500 rounded-xl px-3 py-1.5 text-sm font-medium focus:outline-none" />
               <button type="button" onclick="cancelNewInfoCategory()" title="Volver a la lista"
-                class="p-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold shrink-0">✕</button>
+                class="p-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold shrink-0">✕</button>
             </div>
 
-            <!-- Menú desplegable con borde oscuro y filas divididas -->
             <div id="info-cat-dropdown"
               class="hidden absolute left-0 right-0 mt-1.5 bg-white border-2 border-slate-500 rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto divide-y divide-slate-300">
             </div>
           </div>
 
-          <div>
+          <div class="md:col-span-3">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha</label>
             <input type="date" id="info-f-fecha"
-              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Describe el apunte</label>
-          <textarea id="info-f-descripcion" rows="3" placeholder="Detalles, resumen o instrucciones..."
-            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Describe el apunte</label>
+            <textarea id="info-f-descripcion" rows="2" placeholder="Detalles, resumen o instrucciones..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Notas</label>
+            <textarea id="info-f-notas" rows="2" placeholder="Observaciones adicionales..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Adjuntar Archivo PDF desde dispositivo -->
+          <!-- Adjuntar Archivo PDF (Clic o Arrastrar) -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Adjuntar archivo (PDF)</label>
             <input type="file" id="info-file-archivo" accept="application/pdf,.pdf,.doc,.docx" class="hidden"
               onchange="handleInfoFileSelect(this, 'archivo')" />
-            <button type="button" onclick="document.getElementById('info-file-archivo').click()"
-              class="w-full py-4 px-3 border-2 border-dashed border-slate-300 hover:border-rose-400 hover:bg-rose-50/40 rounded-xl flex flex-col items-center justify-center gap-1.5 transition">
-              <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button type="button" id="info-drop-archivo"
+              onclick="document.getElementById('info-file-archivo').click()"
+              ondragover="event.preventDefault(); this.classList.add('border-rose-500','bg-rose-50/70')"
+              ondragleave="this.classList.remove('border-rose-500','bg-rose-50/70')"
+              ondrop="handleInfoFileDrop(event, 'archivo')"
+              class="w-full py-2.5 px-3 border-2 border-dashed border-slate-300 hover:border-rose-400 hover:bg-rose-50/40 rounded-xl flex items-center justify-center gap-2.5 transition">
+              <svg class="w-5 h-5 text-rose-600 shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
               </svg>
-              <span class="text-xs font-semibold text-slate-600">Seleccionar PDF del dispositivo</span>
+              <span class="text-xs font-semibold text-slate-600 pointer-events-none">Pulsa o arrastra un PDF aquí</span>
             </button>
-            <div id="info-archivo-preview" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-lg">
+            <div id="info-archivo-preview" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1 bg-rose-50 border border-rose-200 rounded-lg">
               <span id="info-archivo-name" class="text-[11px] font-semibold text-rose-800 truncate"></span>
               <button type="button" onclick="clearInfoPendingFile('archivo')" class="text-rose-600 hover:text-rose-800 font-bold text-xs shrink-0">✕</button>
             </div>
           </div>
 
-          <!-- Adjuntar Imagen desde dispositivo -->
+          <!-- Adjuntar Imagen (Clic o Arrastrar) -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Adjuntar Imagen</label>
             <input type="file" id="info-file-imagen" accept="image/*" class="hidden"
               onchange="handleInfoFileSelect(this, 'imagen')" />
-            <button type="button" onclick="document.getElementById('info-file-imagen').click()"
-              class="w-full py-4 px-3 border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl flex flex-col items-center justify-center gap-1.5 transition">
-              <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button type="button" id="info-drop-imagen"
+              onclick="document.getElementById('info-file-imagen').click()"
+              ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50/70')"
+              ondragleave="this.classList.remove('border-blue-500','bg-blue-50/70')"
+              ondrop="handleInfoFileDrop(event, 'imagen')"
+              class="w-full py-2.5 px-3 border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl flex items-center justify-center gap-2.5 transition">
+              <svg class="w-5 h-5 text-slate-600 shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <span class="text-xs font-semibold text-slate-600">Seleccionar imagen del dispositivo</span>
+              <span class="text-xs font-semibold text-slate-600 pointer-events-none">Pulsa o arrastra una imagen aquí</span>
             </button>
-            <div id="info-imagen-preview" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">
+            <div id="info-imagen-preview" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1 bg-blue-50 border border-blue-200 rounded-lg">
               <span id="info-imagen-name" class="text-[11px] font-semibold text-blue-800 truncate"></span>
               <button type="button" onclick="clearInfoPendingFile('imagen')" class="text-blue-600 hover:text-blue-800 font-bold text-xs shrink-0">✕</button>
             </div>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">URL (Página Web)</label>
-          <input type="url" id="info-f-url" placeholder="https://..."
-            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">URL (Página Web)</label>
+            <input type="url" id="info-f-url" placeholder="https://..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Dirección de E-mail</label>
             <input type="email" id="info-f-email" placeholder="correo@ejemplo.es"
-              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario / Contraseña</label>
             <input type="text" id="info-f-credenciales" placeholder="Opcional"
-              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Notas</label>
-          <textarea id="info-f-notas" rows="2" placeholder="Observaciones adicionales..."
-            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
 
         <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" onclick="closeInfoFormModal()"
-            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">
+            class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">
             Cancelar
           </button>
           <button type="submit" id="btn-save-info"
-            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
             Guardar
           </button>
         </div>
@@ -1466,7 +1471,37 @@
     // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       loadData();
+      startAutoRefresh();
     });
+
+    function startAutoRefresh() {
+      setInterval(() => {
+        // No refrescar si hay un formulario o modal abierto para no interrumpir al usuario
+        const formOpen = !document.getElementById('info-form-modal').classList.contains('hidden');
+        const detailOpen = !document.getElementById('info-detail-modal').classList.contains('hidden');
+        const regOpen = !document.getElementById('view-registrar').classList.contains('hidden');
+        if (formOpen || detailOpen || regOpen || document.hidden) return;
+
+        const applySilent = (data) => {
+          if (!data) return;
+          state.records = data.records || [];
+          state.infoRecords = data.infoRecords || [];
+          if (data.configByYear) state.configByYear = data.configByYear;
+
+          if (!document.getElementById('view-info').classList.contains('hidden')) renderInfoView();
+          if (!document.getElementById('view-dashboard').classList.contains('hidden')) renderDashboard();
+          if (!document.getElementById('view-historial').classList.contains('hidden')) renderHistory();
+          if (!document.getElementById('view-desquites').classList.contains('hidden')) renderDesquitesView();
+          if (!document.getElementById('view-descanso12').classList.contains('hidden')) renderDescanso12View();
+        };
+
+        if (isInsideGAS) {
+          google.script.run.withSuccessHandler(applySilent).getInitialData();
+        } else {
+          fetchApiGet().then(applySilent).catch(() => {});
+        }
+      }, 20000);
+    }
 
     function loadData(showToastSync = false) {
       const syncIcon = document.getElementById('sync-icon');
@@ -4080,6 +4115,16 @@
       return `${p[2]}/${p[1]}/${p[0]}`;
     }
 
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .toLowerCase()
+        .trim();
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -4166,7 +4211,7 @@
         }
       });
 
-      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const query = normalizeSearchText(document.getElementById('search-input').value);
       const tipoFilter = document.getElementById('filter-tipo').value;
       const yearFilter = state.historyYearFilter;
 
@@ -4175,9 +4220,9 @@
         if (tipoFilter !== 'ALL' && r.tipo !== tipoFilter) return false;
 
         if (query) {
-          const haystack = [
+          const haystack = normalizeSearchText([
             r.tipo, r.notas, r.dia, formatDisplayDate(r.fecha), String(r.anio), r.webtime
-          ].join(' ').toLowerCase();
+          ].join(' '));
           if (!haystack.includes(query)) return false;
         }
         return true;
@@ -4731,7 +4776,7 @@
       const countEl = document.getElementById('info-results-count');
       if (!container) return;
 
-      const query = (document.getElementById('info-search-input')?.value || '').trim().toLowerCase();
+      const query = normalizeSearchText(document.getElementById('info-search-input')?.value || '');
       const catFilter = document.getElementById('info-filter-categoria')?.value || 'ALL';
       const adjFilter = document.getElementById('info-filter-adjunto')?.value || 'ALL';
       const sortOrder = document.getElementById('info-sort-order')?.value || 'RECENT';
@@ -4743,7 +4788,7 @@
         if (adjFilter === 'IMG' && !r.imagen) return false;
         if (adjFilter === 'CRED' && !r.email && !r.credenciales) return false;
         if (query) {
-          const hay = [r.titulo, r.categoria, r.descripcion, r.notas, r.email, r.url, formatDisplayDate(r.fecha)].join(' ').toLowerCase();
+          const hay = normalizeSearchText([r.titulo, r.categoria, r.descripcion, r.notas, r.email, r.url, formatDisplayDate(r.fecha)].join(' '));
           if (!hay.includes(query)) return false;
         }
         return true;
@@ -4774,26 +4819,62 @@
         if (r.imagen) badges.push('<span title="Tiene Imagen" class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">IMG</span>');
         if (r.email || r.credenciales) badges.push('<span title="Tiene Email/Clave" class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">@</span>');
 
+        const catColor = getInfoCategoryColor(r.categoria);
+
         return `
           <div onclick="openInfoDetailModal(${r.id})"
-            class="px-4 sm:px-5 py-3.5 hover:bg-blue-50/50 cursor-pointer transition flex items-center justify-between gap-3 group">
+            class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:px-5 sm:py-4 hover:border-blue-300 hover:shadow-md cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 group">
+            <!-- Izquierda: Título y Descripción -->
             <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(r.categoria || 'General')}</span>
-                <h4 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-blue-700 transition truncate">${escapeHtml(r.titulo)}</h4>
-              </div>
+              <h4 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-blue-700 transition truncate">${escapeHtml(r.titulo)}</h4>
               ${r.descripcion ? `<p class="text-xs text-slate-500 truncate">${escapeHtml(r.descripcion)}</p>` : ''}
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="hidden sm:flex items-center gap-1">${badges.join('')}</div>
-              ${r.fecha ? `<span class="text-[11px] text-slate-400 font-medium hidden md:inline">${formatDisplayDate(r.fecha)}</span>` : ''}
-              <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+
+            <!-- Derecha: Columnas alineadas verticalmente (Iconos, Categoría, Fecha, Flecha) -->
+            <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0">
+              <div class="flex items-center sm:justify-end gap-1 sm:w-[115px] shrink-0">${badges.join('')}</div>
+              <div class="flex items-center sm:justify-center sm:w-[145px] shrink-0">
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border truncate max-w-full ${catColor}">${escapeHtml(r.categoria || 'General')}</span>
+              </div>
+              <div class="sm:w-[86px] flex items-center sm:justify-center shrink-0">
+                ${r.fecha ? `<span class="text-[11px] text-slate-500 font-semibold bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">${formatDisplayDate(r.fecha)}</span>` : ''}
+              </div>
+              <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition shrink-0 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function getInfoCategoryColor(cat) {
+      const palette = [
+        'bg-blue-50 text-blue-700 border-blue-200',
+        'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'bg-purple-50 text-purple-700 border-purple-200',
+        'bg-amber-50 text-amber-800 border-amber-200',
+        'bg-rose-50 text-rose-700 border-rose-200',
+        'bg-cyan-50 text-cyan-800 border-cyan-200',
+        'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'bg-teal-50 text-teal-700 border-teal-200',
+        'bg-orange-50 text-orange-700 border-orange-200'
+      ];
+      const str = String(cat || 'General').trim().toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return palette[Math.abs(hash) % palette.length];
+    }
+
+    function getInfoFileNameFromUrl(url, fallback) {
+      if (!url) return fallback || 'Documento adjunto';
+      const idx = url.indexOf('#nombre=');
+      if (idx !== -1) {
+        try { return decodeURIComponent(url.slice(idx + 8)); } catch (e) {}
+      }
+      return fallback || 'Documento PDF adjunto';
     }
 
     function formatDriveImageUrl(url) {
@@ -4829,7 +4910,7 @@
       if (r.archivo) {
         archWrap.classList.remove('hidden');
         document.getElementById('info-det-archivo-link').href = r.archivo;
-        document.getElementById('info-det-archivo-text').textContent = r.archivo;
+        document.getElementById('info-det-archivo-text').textContent = getInfoFileNameFromUrl(r.archivo, (r.titulo || 'Documento') + '.pdf');
       } else {
         archWrap.classList.add('hidden');
       }
@@ -4975,12 +5056,28 @@
       }
     });
 
+    function handleInfoFileDrop(event, type) {
+      event.preventDefault();
+      const btn = document.getElementById(`info-drop-${type}`);
+      if (btn) btn.classList.remove('border-rose-500', 'bg-rose-50/70', 'border-blue-500', 'bg-blue-50/70');
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (!file) return;
+      if (type === 'imagen' && !file.type.startsWith('image/')) {
+        showToast('Arrastra un archivo de imagen válido.', 'error');
+        return;
+      }
+      processInfoFile(file, type);
+    }
+
     function handleInfoFileSelect(input, type) {
       const file = input.files && input.files[0];
       if (!file) return;
+      processInfoFile(file, type);
+    }
+
+    function processInfoFile(file, type) {
       if (file.size > 15 * 1024 * 1024) {
         showToast('El archivo supera el límite de 15 MB.', 'error');
-        input.value = '';
         return;
       }
 
