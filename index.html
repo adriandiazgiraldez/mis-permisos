@@ -177,6 +177,15 @@
         Descanso 12 horas
       </button>
 
+      <button onclick="switchView('info')" id="nav-info"
+        class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5 shrink-0 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Información
+      </button>
+
       <button onclick="switchView('config')" id="nav-config"
         class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition">
         <svg class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -797,6 +806,79 @@
       </div>
     </section>
 
+    <!-- VISTA DEDICADA: INFORMACIÓN -->
+    <section id="view-info" class="hidden space-y-6 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-slate-900">Información y Normativa</h2>
+          <p class="text-sm text-slate-500">Archivo centralizado de circulares, documentos, enlaces y apuntes</p>
+        </div>
+        <button onclick="openInfoFormModal()"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Nuevo Registro
+        </button>
+      </div>
+
+      <!-- BUSCADOR GRANDE Y FILTROS DESPLEGABLES (ESTILO BIBLIO) -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="relative max-w-4xl mx-auto">
+          <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="text" id="info-search-input" oninput="handleInfoSearchInput()"
+            placeholder="Buscar por título, categoría, descripción, notas, correo..."
+            class="w-full pl-12 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-base focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition" />
+          <button type="button" id="info-clear-search" onclick="clearInfoSearch()" title="Limpiar búsqueda"
+            class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 max-w-4xl mx-auto">
+          <select id="info-filter-categoria" onchange="renderInfoView()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="ALL">Todas las Categorías</option>
+          </select>
+
+          <select id="info-filter-adjunto" onchange="renderInfoView()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="ALL">Cualquier Contenido</option>
+            <option value="PDF">Con Archivo / PDF</option>
+            <option value="URL">Con Enlace Web (URL)</option>
+            <option value="IMG">Con Imagen</option>
+            <option value="CRED">Con Email / Credenciales</option>
+          </select>
+
+          <select id="info-sort-order" onchange="renderInfoView()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="RECENT">Más recientes</option>
+            <option value="AZ">Título (A - Z)</option>
+            <option value="CAT">Por Categoría</option>
+          </select>
+
+          <button type="button" onclick="resetInfoFilters()" title="Restablecer filtros"
+            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <span id="info-results-count" class="text-xs text-slate-500 font-medium">Mostrando 0 registros</span>
+      </div>
+
+      <!-- LISTADO DE REGISTROS -->
+      <div id="info-list-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden"></div>
+    </section>
+
     <!-- VISTA 3: HISTORIAL / PERMISOS ANUALES (CON BUSCADOR Y BOTÓN "X") -->
     <section id="view-historial" class="hidden space-y-4 animate-fade">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -929,6 +1011,246 @@
 
   </main>
 
+  <!-- MODAL DETALLE DE INFORMACIÓN (VENTANA EMERGENTE CENTRADA) -->
+  <div id="info-detail-modal" class="fixed inset-0 z-[68] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="info-det-categoria" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200"></span>
+          <span id="info-det-fecha" class="text-xs font-medium text-slate-500"></span>
+        </div>
+        <button type="button" onclick="closeInfoDetailModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <div>
+          <h3 id="info-det-titulo" class="text-xl font-bold text-slate-900 leading-snug"></h3>
+          <p id="info-det-descripcion" class="text-sm text-slate-700 mt-2 whitespace-pre-line leading-relaxed"></p>
+        </div>
+
+        <div id="info-det-imagen-wrap" class="hidden space-y-2">
+          <p class="text-xs font-bold uppercase text-slate-500">Imagen Adjunta</p>
+          <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 p-2 text-center space-y-2">
+            <img id="info-det-imagen-preview" src="" alt="Imagen adjunta" class="max-h-64 mx-auto rounded-lg object-contain hidden" />
+            <a id="info-det-imagen-link" href="#" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">
+              <span>Abrir imagen en nueva pestaña</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div id="info-det-archivo-wrap" class="hidden">
+          <p class="text-xs font-bold uppercase text-slate-500 mb-1.5">Archivo / PDF Adjunto</p>
+          <a id="info-det-archivo-link" href="#" target="_blank" rel="noopener noreferrer"
+            class="flex items-center justify-between p-3 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-50 transition group">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 font-bold text-xs">PDF</div>
+              <span id="info-det-archivo-text" class="text-xs font-semibold text-rose-900 truncate"></span>
+            </div>
+            <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+        </div>
+
+        <div id="info-det-url-wrap" class="hidden">
+          <p class="text-xs font-bold uppercase text-slate-500 mb-1.5">Enlace Web (URL)</p>
+          <a id="info-det-url-link" href="#" target="_blank" rel="noopener noreferrer"
+            class="flex items-center justify-between p-3 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-50 transition">
+            <span id="info-det-url-text" class="text-xs font-semibold text-blue-700 truncate pr-2"></span>
+            <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+        </div>
+
+        <div id="info-det-cred-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+          <div id="info-det-email-wrap" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase text-slate-400">E-mail</p>
+              <p id="info-det-email" class="text-xs font-semibold text-slate-800 truncate"></p>
+            </div>
+            <button type="button" onclick="copyInfoField(document.getElementById('info-det-email').textContent, 'E-mail')"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-white transition shrink-0" title="Copiar E-mail">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </button>
+          </div>
+          <div id="info-det-pass-wrap" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase text-slate-400">Usuario / Contraseña</p>
+              <p id="info-det-pass" class="text-xs font-semibold text-slate-800 truncate"></p>
+            </div>
+            <button type="button" onclick="copyInfoField(document.getElementById('info-det-pass').textContent, 'Credenciales')"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-white transition shrink-0" title="Copiar">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="info-det-notas-wrap" class="hidden p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <p class="text-[10px] font-bold uppercase text-amber-800 mb-1">Notas</p>
+          <p id="info-det-notas" class="text-xs text-amber-950 whitespace-pre-line leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" id="info-det-btn-delete"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+          Eliminar
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="info-det-btn-edit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            Editar
+          </button>
+          <button type="button" onclick="closeInfoDetailModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AÑADIR / EDITAR REGISTRO DE INFORMACIÓN -->
+  <div id="info-form-modal" class="fixed inset-0 z-[69] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-fade">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="info-form-title" class="font-bold text-slate-900 text-base">Nuevo Registro de Información</h3>
+        <button type="button" onclick="closeInfoFormModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="info-form" onsubmit="saveInfoRecordSubmit(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="info-f-id" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Título del apunte *</label>
+          <input type="text" id="info-f-titulo" required placeholder="Ej.: CIRCULAR PERMISOS 2026"
+            oninput="this.value = this.value.toUpperCase()"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="relative" id="info-cat-picker-wrap">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría *</label>
+            <input type="hidden" id="info-f-categoria" required />
+
+            <!-- Botón del desplegable contrastado -->
+            <button type="button" id="info-cat-btn" onclick="toggleInfoCatDropdown()"
+              class="w-full bg-white border-2 border-slate-400 hover:border-slate-500 rounded-xl px-3 py-2 text-sm text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+              <span id="info-cat-btn-text" class="text-slate-400 truncate">Selecciona categoría...</span>
+              <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <!-- Input inline para nueva categoría -->
+            <div id="info-cat-new-wrap" class="hidden mt-1.5 flex items-center gap-1.5">
+              <input type="text" id="info-cat-new-input" oninput="document.getElementById('info-f-categoria').value = this.value.trim()"
+                placeholder="Escribe nueva categoría..."
+                class="w-full bg-white border-2 border-blue-500 rounded-xl px-3 py-1.5 text-sm font-medium focus:outline-none" />
+              <button type="button" onclick="cancelNewInfoCategory()" title="Volver a la lista"
+                class="p-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold shrink-0">✕</button>
+            </div>
+
+            <!-- Menú desplegable con borde oscuro y filas divididas -->
+            <div id="info-cat-dropdown"
+              class="hidden absolute left-0 right-0 mt-1.5 bg-white border-2 border-slate-500 rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto divide-y divide-slate-300">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha</label>
+            <input type="date" id="info-f-fecha"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Describe el apunte</label>
+          <textarea id="info-f-descripcion" rows="3" placeholder="Detalles, resumen o instrucciones..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Adjuntar Archivo PDF desde dispositivo -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Adjuntar archivo (PDF)</label>
+            <input type="file" id="info-file-archivo" accept="application/pdf,.pdf,.doc,.docx" class="hidden"
+              onchange="handleInfoFileSelect(this, 'archivo')" />
+            <button type="button" onclick="document.getElementById('info-file-archivo').click()"
+              class="w-full py-4 px-3 border-2 border-dashed border-slate-300 hover:border-rose-400 hover:bg-rose-50/40 rounded-xl flex flex-col items-center justify-center gap-1.5 transition">
+              <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <span class="text-xs font-semibold text-slate-600">Seleccionar PDF del dispositivo</span>
+            </button>
+            <div id="info-archivo-preview" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-lg">
+              <span id="info-archivo-name" class="text-[11px] font-semibold text-rose-800 truncate"></span>
+              <button type="button" onclick="clearInfoPendingFile('archivo')" class="text-rose-600 hover:text-rose-800 font-bold text-xs shrink-0">✕</button>
+            </div>
+          </div>
+
+          <!-- Adjuntar Imagen desde dispositivo -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Adjuntar Imagen</label>
+            <input type="file" id="info-file-imagen" accept="image/*" class="hidden"
+              onchange="handleInfoFileSelect(this, 'imagen')" />
+            <button type="button" onclick="document.getElementById('info-file-imagen').click()"
+              class="w-full py-4 px-3 border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl flex flex-col items-center justify-center gap-1.5 transition">
+              <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span class="text-xs font-semibold text-slate-600">Seleccionar imagen del dispositivo</span>
+            </button>
+            <div id="info-imagen-preview" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">
+              <span id="info-imagen-name" class="text-[11px] font-semibold text-blue-800 truncate"></span>
+              <button type="button" onclick="clearInfoPendingFile('imagen')" class="text-blue-600 hover:text-blue-800 font-bold text-xs shrink-0">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">URL (Página Web)</label>
+          <input type="url" id="info-f-url" placeholder="https://..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dirección de E-mail</label>
+            <input type="email" id="info-f-email" placeholder="correo@ejemplo.es"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario / Contraseña</label>
+            <input type="text" id="info-f-credenciales" placeholder="Opcional"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notas</label>
+          <textarea id="info-f-notas" rows="2" placeholder="Observaciones adicionales..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeInfoFormModal()"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-info"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL PARA AÑADIR NUEVO AÑO -->
   <div id="add-year-modal" class="fixed inset-0 z-[70] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-5 animate-fade">
@@ -1015,7 +1337,7 @@
   </div>
 
   <!-- MODAL GLOBAL DE PROGRESO -->
-  <div id="progress-overlay" class="fixed inset-0 z-[60] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity">
+  <div id="progress-overlay" class="fixed inset-0 z-[90] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 transition-opacity">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-4 animate-fade">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -1030,7 +1352,7 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 hidden transform transition-all duration-300 w-max max-w-[90vw]">
+  <div id="toast" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[95] hidden transform transition-all duration-300 w-max max-w-[90vw]">
     <div id="toast-inner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2"></div>
   </div>
 
@@ -1052,6 +1374,7 @@
 
     let state = {
       records: [],
+      infoRecords: [],
       configByYear: {},
       baseDefaults: BASE_DEFAULTS,
       selectedYear: new Date().getFullYear(),
@@ -1176,6 +1499,7 @@
 
     function onDataLoaded(data, showToastSync) {
       state.records = data.records || [];
+      state.infoRecords = data.infoRecords || [];
       state.configByYear = data.configByYear || {};
       if (data.baseDefaults) state.baseDefaults = data.baseDefaults;
 
@@ -1202,6 +1526,7 @@
         renderHistory();
         renderDesquitesView();
         renderDescanso12View();
+        renderInfoView();
       }
 
       if (showToastSync) showToast('Sincronizado con Google Sheets', 'success');
@@ -1318,7 +1643,7 @@
     }
 
     function switchView(viewName) {
-      ['dashboard', 'registrar', 'historial', 'desquites', 'descanso12', 'config'].forEach(v => {
+      ['dashboard', 'registrar', 'historial', 'desquites', 'descanso12', 'info', 'config'].forEach(v => {
         const el = document.getElementById('view-' + v);
         if (el) el.classList.add('hidden');
         const navBtn = document.getElementById('nav-' + v);
@@ -1336,6 +1661,7 @@
       if (viewName === 'historial') renderHistory();
       if (viewName === 'desquites') renderDesquitesView();
       if (viewName === 'descanso12') renderDescanso12View();
+      if (viewName === 'info') renderInfoView();
       if (viewName === 'config') renderConfigView();
     }
 
@@ -4338,6 +4664,532 @@
       toastTimeout = setTimeout(() => {
         toast.classList.add('hidden');
       }, duration);
+    }
+
+    // ==========================================
+    // SECCIÓN: INFORMACIÓN Y NORMATIVA
+    // ==========================================
+    function populateInfoFilters() {
+      const sel = document.getElementById('info-filter-categoria');
+      const datalist = document.getElementById('info-categorias-datalist');
+      if (!sel) return;
+
+      const currentVal = sel.value;
+      const cats = new Set([
+        'Normativa', 'Recursos Humanos', 'Circular', 'Calendario',
+        'Documentos', 'Páginas Web', 'Plantillas', 'Equipos informáticos', 'Oposiciones'
+      ]);
+      state.infoRecords.forEach(r => { if (r.categoria) cats.add(r.categoria); });
+
+      const sortedCats = Array.from(cats).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+      sel.innerHTML = '<option value="ALL">Todas las Categorías</option>' +
+        sortedCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (currentVal && Array.from(sel.options).some(o => o.value === currentVal)) {
+        sel.value = currentVal;
+      }
+
+      if (datalist) {
+        datalist.innerHTML = sortedCats.map(c => `<option value="${escapeHtml(c)}">`).join('');
+      }
+    }
+
+    function handleInfoSearchInput() {
+      const inp = document.getElementById('info-search-input');
+      const clearBtn = document.getElementById('info-clear-search');
+      if (inp && clearBtn) {
+        if (inp.value.length > 0) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      renderInfoView();
+    }
+
+    function clearInfoSearch() {
+      const inp = document.getElementById('info-search-input');
+      const clearBtn = document.getElementById('info-clear-search');
+      if (inp) { inp.value = ''; inp.focus(); }
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderInfoView();
+    }
+
+    function resetInfoFilters() {
+      const inp = document.getElementById('info-search-input');
+      const clearBtn = document.getElementById('info-clear-search');
+      const catSel = document.getElementById('info-filter-categoria');
+      const adjSel = document.getElementById('info-filter-adjunto');
+      const sortSel = document.getElementById('info-sort-order');
+      if (inp) inp.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (catSel) catSel.value = 'ALL';
+      if (adjSel) adjSel.value = 'ALL';
+      if (sortSel) sortSel.value = 'RECENT';
+      renderInfoView();
+    }
+
+    function renderInfoView() {
+      populateInfoFilters();
+      const container = document.getElementById('info-list-container');
+      const countEl = document.getElementById('info-results-count');
+      if (!container) return;
+
+      const query = (document.getElementById('info-search-input')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('info-filter-categoria')?.value || 'ALL';
+      const adjFilter = document.getElementById('info-filter-adjunto')?.value || 'ALL';
+      const sortOrder = document.getElementById('info-sort-order')?.value || 'RECENT';
+
+      const filtered = state.infoRecords.filter(r => {
+        if (catFilter !== 'ALL' && r.categoria !== catFilter) return false;
+        if (adjFilter === 'PDF' && !r.archivo) return false;
+        if (adjFilter === 'URL' && !r.url) return false;
+        if (adjFilter === 'IMG' && !r.imagen) return false;
+        if (adjFilter === 'CRED' && !r.email && !r.credenciales) return false;
+        if (query) {
+          const hay = [r.titulo, r.categoria, r.descripcion, r.notas, r.email, r.url, formatDisplayDate(r.fecha)].join(' ').toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortOrder === 'AZ') return a.titulo.localeCompare(b.titulo, 'es', { sensitivity: 'base' });
+        if (sortOrder === 'CAT') {
+          const c = a.categoria.localeCompare(b.categoria, 'es', { sensitivity: 'base' });
+          return c !== 0 ? c : a.titulo.localeCompare(b.titulo, 'es', { sensitivity: 'base' });
+        }
+        return b.id - a.id;
+      });
+
+      if (countEl) {
+        countEl.textContent = `Mostrando ${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-10 text-center text-slate-400 text-sm">No hay registros que coincidan con tu búsqueda.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const badges = [];
+        if (r.archivo) badges.push('<span title="Tiene PDF/Archivo" class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">PDF</span>');
+        if (r.url) badges.push('<span title="Tiene URL" class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">URL</span>');
+        if (r.imagen) badges.push('<span title="Tiene Imagen" class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">IMG</span>');
+        if (r.email || r.credenciales) badges.push('<span title="Tiene Email/Clave" class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">@</span>');
+
+        return `
+          <div onclick="openInfoDetailModal(${r.id})"
+            class="px-4 sm:px-5 py-3.5 hover:bg-blue-50/50 cursor-pointer transition flex items-center justify-between gap-3 group">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(r.categoria || 'General')}</span>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-blue-700 transition truncate">${escapeHtml(r.titulo)}</h4>
+              </div>
+              ${r.descripcion ? `<p class="text-xs text-slate-500 truncate">${escapeHtml(r.descripcion)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="hidden sm:flex items-center gap-1">${badges.join('')}</div>
+              ${r.fecha ? `<span class="text-[11px] text-slate-400 font-medium hidden md:inline">${formatDisplayDate(r.fecha)}</span>` : ''}
+              <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function formatDriveImageUrl(url) {
+      if (!url) return '';
+      const m = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+      if (m && m[1]) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+      return url;
+    }
+
+    function openInfoDetailModal(id) {
+      const r = state.infoRecords.find(item => item.id === id);
+      if (!r) return;
+
+      document.getElementById('info-det-categoria').textContent = r.categoria || 'General';
+      document.getElementById('info-det-fecha').textContent = r.fecha ? formatDisplayDate(r.fecha) : '';
+      document.getElementById('info-det-titulo').textContent = r.titulo || '';
+      document.getElementById('info-det-descripcion').textContent = r.descripcion || 'Sin descripción.';
+
+      const imgWrap = document.getElementById('info-det-imagen-wrap');
+      const imgPrev = document.getElementById('info-det-imagen-preview');
+      const imgLink = document.getElementById('info-det-imagen-link');
+      if (r.imagen) {
+        imgWrap.classList.remove('hidden');
+        imgLink.href = r.imagen;
+        imgPrev.src = formatDriveImageUrl(r.imagen);
+        imgPrev.classList.remove('hidden');
+        imgPrev.onerror = () => imgPrev.classList.add('hidden');
+      } else {
+        imgWrap.classList.add('hidden');
+      }
+
+      const archWrap = document.getElementById('info-det-archivo-wrap');
+      if (r.archivo) {
+        archWrap.classList.remove('hidden');
+        document.getElementById('info-det-archivo-link').href = r.archivo;
+        document.getElementById('info-det-archivo-text').textContent = r.archivo;
+      } else {
+        archWrap.classList.add('hidden');
+      }
+
+      const urlWrap = document.getElementById('info-det-url-wrap');
+      if (r.url) {
+        urlWrap.classList.remove('hidden');
+        document.getElementById('info-det-url-link').href = r.url;
+        document.getElementById('info-det-url-text').textContent = r.url;
+      } else {
+        urlWrap.classList.add('hidden');
+      }
+
+      const credGrid = document.getElementById('info-det-cred-grid');
+      const emailWrap = document.getElementById('info-det-email-wrap');
+      const passWrap = document.getElementById('info-det-pass-wrap');
+      if (r.email || r.credenciales) {
+        credGrid.classList.remove('hidden');
+        if (r.email) {
+          emailWrap.classList.remove('hidden');
+          document.getElementById('info-det-email').textContent = r.email;
+        } else emailWrap.classList.add('hidden');
+        if (r.credenciales) {
+          passWrap.classList.remove('hidden');
+          document.getElementById('info-det-pass').textContent = r.credenciales;
+        } else passWrap.classList.add('hidden');
+      } else {
+        credGrid.classList.add('hidden');
+      }
+
+      const notasWrap = document.getElementById('info-det-notas-wrap');
+      if (r.notas) {
+        notasWrap.classList.remove('hidden');
+        document.getElementById('info-det-notas').textContent = r.notas;
+      } else {
+        notasWrap.classList.add('hidden');
+      }
+
+      document.getElementById('info-det-btn-edit').onclick = () => {
+        closeInfoDetailModal();
+        openInfoFormModal(r.id);
+      };
+      document.getElementById('info-det-btn-delete').onclick = () => {
+        deleteInfoRecordConfirm(r.id);
+      };
+
+      document.body.classList.add('overflow-hidden');
+      document.getElementById('info-detail-modal').classList.remove('hidden');
+    }
+
+    function closeInfoDetailModal() {
+      document.getElementById('info-detail-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    let infoPendingFiles = {
+      archivo: { existingUrl: '', base64: '', name: '', mime: '' },
+      imagen: { existingUrl: '', base64: '', name: '', mime: '' }
+    };
+
+    function getAllInfoCategories() {
+      const cats = new Set([
+        'Calendario', 'Circular', 'Documentos', 'Equipos informáticos',
+        'Normativa', 'Oposiciones', 'Páginas Web', 'Plantillas', 'Recursos Humanos'
+      ]);
+      state.infoRecords.forEach(r => { if (r.categoria) cats.add(r.categoria); });
+      return Array.from(cats).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    }
+
+    function renderInfoCatDropdownList() {
+      const list = document.getElementById('info-cat-dropdown');
+      if (!list) return;
+      const cats = getAllInfoCategories();
+      const current = document.getElementById('info-f-categoria').value;
+
+      let html = cats.map(c => `
+        <div onclick="selectInfoCategory('${escapeHtml(c)}')"
+          class="px-3.5 py-2.5 text-sm font-semibold cursor-pointer transition flex items-center justify-between ${
+            c === current ? 'bg-blue-100 text-blue-900' : 'text-slate-800 hover:bg-slate-100'
+          }">
+          <span>${escapeHtml(c)}</span>
+          ${c === current ? '<span class="text-blue-700 font-bold">✓</span>' : ''}
+        </div>
+      `).join('');
+
+      html += `
+        <div onclick="activateNewInfoCategory()"
+          class="px-3.5 py-2.5 text-sm font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 cursor-pointer transition flex items-center gap-1.5">
+          <span>+ Añadir nueva categoría...</span>
+        </div>
+      `;
+      list.innerHTML = html;
+    }
+
+    function toggleInfoCatDropdown() {
+      const dd = document.getElementById('info-cat-dropdown');
+      if (!dd) return;
+      if (dd.classList.contains('hidden')) {
+        renderInfoCatDropdownList();
+        dd.classList.remove('hidden');
+      } else {
+        dd.classList.add('hidden');
+      }
+    }
+
+    function selectInfoCategory(cat) {
+      document.getElementById('info-f-categoria').value = cat;
+      const txt = document.getElementById('info-cat-btn-text');
+      txt.textContent = cat;
+      txt.className = 'text-slate-900 font-semibold truncate';
+      document.getElementById('info-cat-new-wrap').classList.add('hidden');
+      document.getElementById('info-cat-btn').classList.remove('hidden');
+      document.getElementById('info-cat-dropdown').classList.add('hidden');
+    }
+
+    function activateNewInfoCategory() {
+      document.getElementById('info-cat-dropdown').classList.add('hidden');
+      document.getElementById('info-cat-btn').classList.add('hidden');
+      const wrap = document.getElementById('info-cat-new-wrap');
+      const inp = document.getElementById('info-cat-new-input');
+      wrap.classList.remove('hidden');
+      inp.value = '';
+      document.getElementById('info-f-categoria').value = '';
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function cancelNewInfoCategory() {
+      document.getElementById('info-cat-new-wrap').classList.add('hidden');
+      document.getElementById('info-cat-btn').classList.remove('hidden');
+      const current = document.getElementById('info-f-categoria').value;
+      if (!current) {
+        const txt = document.getElementById('info-cat-btn-text');
+        txt.textContent = 'Selecciona categoría...';
+        txt.className = 'text-slate-400 truncate';
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('info-cat-picker-wrap');
+      const dd = document.getElementById('info-cat-dropdown');
+      if (wrap && dd && !wrap.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    function handleInfoFileSelect(input, type) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        showToast('El archivo supera el límite de 15 MB.', 'error');
+        input.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = String(reader.result || '').split(',')[1] || '';
+        infoPendingFiles[type] = {
+          existingUrl: '',
+          base64: base64,
+          name: file.name,
+          mime: file.type || (type === 'archivo' ? 'application/pdf' : 'image/jpeg')
+        };
+        document.getElementById(`info-${type}-name`).textContent = file.name;
+        document.getElementById(`info-${type}-preview`).classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearInfoPendingFile(type) {
+      infoPendingFiles[type] = { existingUrl: '', base64: '', name: '', mime: '' };
+      const inp = document.getElementById(`info-file-${type}`);
+      if (inp) inp.value = '';
+      document.getElementById(`info-${type}-preview`).classList.add('hidden');
+      document.getElementById(`info-${type}-name`).textContent = '';
+    }
+
+    async function fetchApiPostBody(bodyObj) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj),
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        const json = await response.json();
+        if (json.success === false) throw new Error(json.error || 'Error en el servidor');
+        return json;
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('Tiempo de espera agotado al subir el archivo.');
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function openInfoFormModal(id = null) {
+      const r = id ? state.infoRecords.find(item => item.id === id) : null;
+      const now = new Date();
+      const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      document.getElementById('info-form-title').textContent = r ? 'Editar Registro' : 'Nuevo Registro de Información';
+      document.getElementById('info-f-id').value = r ? r.id : '';
+      document.getElementById('info-f-titulo').value = r ? r.titulo : '';
+      document.getElementById('info-f-fecha').value = r && r.fecha ? r.fecha : todayISO;
+      document.getElementById('info-f-descripcion').value = r ? r.descripcion : '';
+      document.getElementById('info-f-url').value = r ? r.url : '';
+      document.getElementById('info-f-email').value = r ? r.email : '';
+      document.getElementById('info-f-credenciales').value = r ? r.credenciales : '';
+      document.getElementById('info-f-notas').value = r ? r.notas : '';
+
+      // Categoría
+      document.getElementById('info-cat-new-wrap').classList.add('hidden');
+      document.getElementById('info-cat-btn').classList.remove('hidden');
+      document.getElementById('info-cat-dropdown').classList.add('hidden');
+      if (r && r.categoria) {
+        selectInfoCategory(r.categoria);
+      } else {
+        document.getElementById('info-f-categoria').value = '';
+        const txt = document.getElementById('info-cat-btn-text');
+        txt.textContent = 'Selecciona categoría...';
+        txt.className = 'text-slate-400 truncate';
+      }
+
+      // Archivos existentes
+      clearInfoPendingFile('archivo');
+      clearInfoPendingFile('imagen');
+      if (r && r.archivo) {
+        infoPendingFiles.archivo.existingUrl = r.archivo;
+        document.getElementById('info-archivo-name').textContent = 'Archivo adjunto guardado en Drive';
+        document.getElementById('info-archivo-preview').classList.remove('hidden');
+      }
+      if (r && r.imagen) {
+        infoPendingFiles.imagen.existingUrl = r.imagen;
+        document.getElementById('info-imagen-name').textContent = 'Imagen adjunta guardada en Drive';
+        document.getElementById('info-imagen-preview').classList.remove('hidden');
+      }
+
+      document.body.classList.add('overflow-hidden');
+      document.getElementById('info-form-modal').classList.remove('hidden');
+    }
+
+    function closeInfoFormModal() {
+      document.getElementById('info-form-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function saveInfoRecordSubmit(e) {
+      e.preventDefault();
+      const cat = document.getElementById('info-f-categoria').value.trim();
+      if (!cat) {
+        showToast('Selecciona o escribe una categoría', 'error');
+        return;
+      }
+
+      const payload = {
+        id: document.getElementById('info-f-id').value || null,
+        titulo: document.getElementById('info-f-titulo').value.trim().toUpperCase(),
+        categoria: cat,
+        fecha: document.getElementById('info-f-fecha').value,
+        descripcion: document.getElementById('info-f-descripcion').value.trim(),
+        archivo: infoPendingFiles.archivo.existingUrl || '',
+        archivoBase64: infoPendingFiles.archivo.base64 || '',
+        archivoName: infoPendingFiles.archivo.name || '',
+        archivoMime: infoPendingFiles.archivo.mime || '',
+        imagen: infoPendingFiles.imagen.existingUrl || '',
+        imagenBase64: infoPendingFiles.imagen.base64 || '',
+        imagenName: infoPendingFiles.imagen.name || '',
+        imagenMime: infoPendingFiles.imagen.mime || '',
+        url: document.getElementById('info-f-url').value.trim(),
+        email: document.getElementById('info-f-email').value.trim(),
+        credenciales: document.getElementById('info-f-credenciales').value.trim(),
+        notas: document.getElementById('info-f-notas').value.trim()
+      };
+
+      const btn = document.getElementById('btn-save-info');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      startProgress((payload.archivoBase64 || payload.imagenBase64) ? 'Subiendo archivos a Drive...' : 'Guardando en INFORMACIÓN...');
+
+      const onSuccess = (res) => {
+        btn.disabled = false;
+        btn.textContent = 'Guardar';
+        finishProgress(() => {
+          const savedId = Number(payload.id || (res && res.id));
+          const newItem = {
+            id: savedId,
+            titulo: payload.titulo,
+            categoria: payload.categoria,
+            fecha: payload.fecha,
+            descripcion: payload.descripcion,
+            archivo: (res && res.archivo !== undefined) ? res.archivo : payload.archivo,
+            imagen: (res && res.imagen !== undefined) ? res.imagen : payload.imagen,
+            url: payload.url,
+            email: payload.email,
+            credenciales: payload.credenciales,
+            notas: payload.notas
+          };
+          if (payload.id) {
+            const idx = state.infoRecords.findIndex(x => x.id === savedId);
+            if (idx !== -1) state.infoRecords[idx] = newItem;
+            else state.infoRecords.unshift(newItem);
+          } else {
+            state.infoRecords.unshift(newItem);
+          }
+          closeInfoFormModal();
+          renderInfoView();
+          showToast(res.message || 'Registro guardado', 'success');
+        });
+      };
+
+      const onError = (err) => {
+        btn.disabled = false;
+        btn.textContent = 'Guardar';
+        stopProgress();
+        showToast('Error al guardar: ' + err.message, 'error');
+      };
+
+      if (isInsideGAS) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).saveInfoRecord(payload);
+      } else {
+        fetchApiPostBody({ action: 'saveInfo', payload }).then(onSuccess).catch(onError);
+      }
+    }
+
+    function deleteInfoRecordConfirm(id) {
+      if (!confirm('¿Seguro que deseas eliminar este registro de Información?')) return;
+      startProgress('Eliminando registro...');
+
+      const onSuccess = () => {
+        finishProgress(() => {
+          state.infoRecords = state.infoRecords.filter(r => r.id !== id);
+          closeInfoDetailModal();
+          renderInfoView();
+          showToast('Registro eliminado', 'success');
+        });
+      };
+      const onError = (err) => {
+        stopProgress();
+        showToast('Error al eliminar: ' + err.message, 'error');
+      };
+
+      if (isInsideGAS) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).deleteInfoRecord(id);
+      } else {
+        fetchApiPost({ action: 'deleteInfo', id }).then(onSuccess).catch(onError);
+      }
+    }
+
+    function copyInfoField(text, label) {
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`${label} copiado al portapapeles`, 'success');
+      }).catch(() => {
+        fallbackCopyText(text);
+        showToast(`${label} copiado al portapapeles`, 'success');
+      });
     }
 
     // Bloquear gestos de zoom táctil (pellizcar / doble tap) en iOS
