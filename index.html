@@ -68,6 +68,9 @@
       display: flex;
       width: max-content;
       animation: tickerScroll 45s linear infinite;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
     }
     .ticker-track:hover {
       animation-play-state: paused;
@@ -898,7 +901,7 @@
           Resumen IA
         </span>
         <div class="flex-1 overflow-hidden relative">
-          <div id="info-ticker-track" class="ticker-track text-xs sm:text-sm text-slate-700 font-medium whitespace-nowrap">
+          <div id="info-ticker-track" class="ticker-track text-sm text-slate-900 font-semibold whitespace-nowrap">
             <span class="text-slate-400 px-4">Cargando titulares de tus documentos...</span>
           </div>
         </div>
@@ -4862,6 +4865,13 @@
           if (clean) items.push({ id: r.id, cat: cat, text: clean });
         });
       });
+
+      // Si los titulares no han cambiado, no reiniciar ni interrumpir el desplazamiento actual
+      const tickerKey = items.map(it => `${it.id}:${it.cat}:${it.text}`).join('§');
+      if (track.dataset.tickerKey === tickerKey && track.innerHTML.trim() !== '') {
+        return;
+      }
+      track.dataset.tickerKey = tickerKey;
 
       if (items.length === 0) {
         track.style.animation = 'none';
