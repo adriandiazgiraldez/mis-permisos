@@ -60,6 +60,18 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 45s linear infinite;
+    }
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
     #dash-year-select option {
       font-size: 14px !important;
@@ -878,6 +890,22 @@
             </svg>
           </button>
         </div>
+      </div>
+
+      <!-- CARRUSEL DE NOTICIAS EXTRAÍDAS DE DOCUMENTOS -->
+      <div id="info-ticker-bar" class="bg-white border border-slate-200/90 rounded-2xl shadow-sm px-3 py-2 flex items-center gap-3 overflow-hidden">
+        <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+          Resumen IA
+        </span>
+        <div class="flex-1 overflow-hidden relative">
+          <div id="info-ticker-track" class="ticker-track text-xs sm:text-sm text-slate-700 font-medium whitespace-nowrap">
+            <span class="text-slate-400 px-4">Cargando titulares de tus documentos...</span>
+          </div>
+        </div>
+        <button type="button" onclick="generateMissingHeadlines()" title="Extraer titulares IA de todos los documentos"
+          class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0 transition" aria-label="Actualizar titulares">
+          ✨
+        </button>
       </div>
 
       <div class="flex items-center justify-between px-1">
@@ -4821,8 +4849,74 @@
       renderInfoView();
     }
 
+    function renderInfoTicker() {
+      const track = document.getElementById('info-ticker-track');
+      if (!track) return;
+
+      const items = [];
+      state.infoRecords.forEach(r => {
+        const cat = String(r.categoria || r.titulo || 'INFO').toUpperCase();
+        const raw = r.titulares ? r.titulares.split('||') : (r.descripcion ? [r.descripcion] : []);
+        raw.forEach(frase => {
+          const clean = frase.trim();
+          if (clean) items.push({ id: r.id, cat: cat, text: clean });
+        });
+      });
+
+      if (items.length === 0) {
+        track.style.animation = 'none';
+        track.innerHTML = '<span class="text-slate-400 px-2">Pulsa ✨ a la derecha para extraer frases clave de tus PDFs e imágenes.</span>';
+        return;
+      }
+
+      // Mezclar aleatoriamente (Fisher-Yates)
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+
+      const contentHtml = items.map(it => `
+        <span onclick="openInfoDetailModal(${it.id})" class="inline-flex items-center gap-1.5 cursor-pointer hover:text-indigo-700 transition px-3">
+          <strong class="text-indigo-700 font-extrabold">${escapeHtml(it.cat)}:</strong>
+          <span>${escapeHtml(it.text)}</span>
+          <span class="text-slate-300 font-bold ml-3">|</span>
+        </span>
+      `).join('');
+
+      // Duplicar pista para loop continuo infinito sin cortes
+      track.innerHTML = contentHtml + contentHtml;
+      track.style.animation = 'none';
+      requestAnimationFrame(() => {
+        const halfWidth = track.scrollWidth / 2;
+        const secs = Math.max(45, Math.round(halfWidth / 35)); // ~35 píxeles por segundo (lectura cómoda)
+        track.style.animation = `tickerScroll ${secs}s linear infinite`;
+      });
+    }
+
+    function generateMissingHeadlines() {
+      startProgress('Extrayendo titulares de PDFs e imágenes...');
+      const onSuccess = (res) => {
+        finishProgress(() => {
+          if (res && res.infoRecords) state.infoRecords = res.infoRecords;
+          renderInfoTicker();
+          showToast(`Titulares actualizados (${res?.updated || 0} nuevos)`, 'success');
+        });
+      };
+      const onError = (err) => {
+        stopProgress();
+        showToast('Error al generar titulares: ' + (err.message || err), 'error');
+      };
+
+      if (isInsideGAS) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onError).generateAllInfoHeadlines();
+      } else {
+        fetchApiPostBody({ action: 'generateHeadlines' }).then(onSuccess).catch(onError);
+      }
+    }
+
     function renderInfoView() {
       populateInfoFilters();
+      renderInfoTicker();
       const container = document.getElementById('info-list-container');
       const countEl = document.getElementById('info-results-count');
       if (!container) return;
@@ -5274,6 +5368,7 @@
             descripcion: payload.descripcion,
             archivo: (res && res.archivo !== undefined) ? res.archivo : payload.archivo,
             imagen: (res && res.imagen !== undefined) ? res.imagen : payload.imagen,
+            titulares: (res && res.titulares !== undefined) ? res.titulares : '',
             url: payload.url,
             email: payload.email,
             credenciales: payload.credenciales,
